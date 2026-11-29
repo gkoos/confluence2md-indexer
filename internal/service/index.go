@@ -37,8 +37,12 @@ type SourceResult struct {
 	PageCount    int
 	CheckedFiles int
 	// SkippedFiles counts files a files source left out: links, files over the size limit,
-	// and files that are empty or not text.
+	// and files that are empty, not text or could not be read as documents.
 	SkippedFiles int
+	// SkipReasons counts the skipped files by reason, nil when none were skipped.
+	SkipReasons map[string]int
+	// PartialDocuments lists documents that were indexed with part of their content missing.
+	PartialDocuments []indexer.PartialDocument
 }
 
 type IndexResponse struct {
@@ -135,32 +139,8 @@ func Index(ctx context.Context, req IndexRequest) (*IndexResponse, error) {
 		return nil, fmt.Errorf("index run tracking failed: %w", err)
 	}
 
-	var documents []indexer.DocumentInput
-	crawls := make([]indexer.CrawlInfo, 0, len(sources))
-	var totalPages, totalChecked int
-	for i, source := range sources {
-		corpus, err := indexer.LoadSource(source, indexer.DefaultChunkSize, indexer.DefaultChunkOverlap)
-		if err != nil {
-			return nil, fmt.Errorf("index ingestion failed for source %q: %w", source.ID, err)
-		}
-		documents = append(documents, corpus.Documents...)
-
-		// Only a crawl has crawl times, so a files source must not drag the combined
-		// last-success time to "unknown".
-		if source.Type == indexer.TypeConfluence {
-			crawls = append(crawls, corpus.Crawl)
-		}
-
-		// What was read can differ from what the preflight counted, because a file that
-		// is not text or is empty is only found when it is read.
-		sourceResults[i].PageCount = len(corpus.Documents)
-		sourceResults[i].SkippedFiles = corpus.Skipped
-		totalPages += len(corpus.Documents)
-		totalChecked += sourceResults[i].CheckedFiles
-	}
-	crawl := combineCrawls(crawls)
-	crawl.PageCount = len(documents)
-
+	// The provider is resolved before the sources are read, because whether a stored
+	// document can be kept without reading its file depends on the vectors it holds.
 	embProvider, embOptions, embSource, err := resolveIndexProvider(req.Provider, req.Embedding)
 	if err != nil {
 		return nil, err
@@ -180,6 +160,39 @@ func Index(ctx context.Context, req IndexRequest) (*IndexResponse, error) {
 		Space: embedding.HasContext(embOptions.Context, embedding.ContextSpace),
 	}
 
+	// A rebuild starts from an empty database, so nothing is current and every file is read.
+	loadOptions := indexer.LoadOptions{Unchanged: func(documentID string, modifiedAt string) bool {
+		return db.DocumentCurrent(ctx, database, documentID, modifiedAt, embeddingName)
+	}}
+
+	var documents []indexer.DocumentInput
+	crawls := make([]indexer.CrawlInfo, 0, len(sources))
+	var totalPages, totalChecked int
+	for i, source := range sources {
+		corpus, err := indexer.LoadSourceWith(ctx, source, indexer.DefaultChunkSize, indexer.DefaultChunkOverlap, loadOptions)
+		if err != nil {
+			return nil, fmt.Errorf("index ingestion failed for source %q: %w", source.ID, err)
+		}
+		documents = append(documents, corpus.Documents...)
+
+		// Only a crawl has crawl times, so a files source must not drag the combined
+		// last-success time to "unknown".
+		if source.Type == indexer.TypeConfluence {
+			crawls = append(crawls, corpus.Crawl)
+		}
+
+		// What was read can differ from what the preflight counted, because a file that
+		// is not text or is empty is only found when it is read.
+		sourceResults[i].PageCount = len(corpus.Documents)
+		sourceResults[i].SkippedFiles = corpus.Skipped
+		sourceResults[i].SkipReasons = corpus.SkipReasons
+		sourceResults[i].PartialDocuments = corpus.Partial
+		totalPages += len(corpus.Documents)
+		totalChecked += sourceResults[i].CheckedFiles
+	}
+	crawl := combineCrawls(crawls)
+	crawl.PageCount = len(documents)
+
 	var inserted, updated, metadataUpdates, skipped, chunkWrites, embeddingWrites int
 
 	emit := func(event ProgressEvent) {
@@ -191,6 +204,13 @@ func Index(ctx context.Context, req IndexRequest) (*IndexResponse, error) {
 	keepIDs := make([]string, 0, len(documents))
 	for i, doc := range documents {
 		keepIDs = append(keepIDs, doc.ID)
+		if doc.Unchanged {
+			// The store holds this document at this modification time with its vectors, so
+			// the file was not read and nothing is written.
+			skipped++
+			emit(ProgressEvent{Event: "document", SourceID: doc.SourceID, DocumentID: doc.ID, Status: "skipped", Done: i + 1, Total: len(documents)})
+			continue
+		}
 		docRecord := db.DocumentRecord{
 			ID:             doc.ID,
 			PageID:         doc.PageID,

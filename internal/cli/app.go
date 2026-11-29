@@ -222,7 +222,10 @@ func (a *App) runIndex(args []string) int {
 		}
 		for _, source := range indexResp.Sources {
 			if source.SkippedFiles > 0 {
-				fmt.Printf("  source %s: %d files skipped (links, files over the size limit, empty or not text)\n", source.ID, source.SkippedFiles)
+				fmt.Printf("  source %s: %d files skipped (%s)\n", source.ID, source.SkippedFiles, skipReasonText(source.SkipReasons))
+			}
+			for _, partial := range source.PartialDocuments {
+				fmt.Printf("  source %s: %s was indexed in part (%s: %d of %d missing)\n", source.ID, partial.Path, partial.Reason, partial.Missing, partial.Total)
 			}
 		}
 		fmt.Printf("db path: %s\n", indexResp.DBPath)
@@ -1086,9 +1089,36 @@ func sourceResultsJSON(results []service.SourceResult) []map[string]any {
 		if result.SkippedFiles > 0 {
 			entry["skippedFiles"] = result.SkippedFiles
 		}
+		if len(result.SkipReasons) > 0 {
+			entry["skipReasons"] = result.SkipReasons
+		}
+		if len(result.PartialDocuments) > 0 {
+			partial := make([]map[string]any, 0, len(result.PartialDocuments))
+			for _, document := range result.PartialDocuments {
+				partial = append(partial, map[string]any{"path": document.Path, "reason": document.Reason, "missing": document.Missing, "total": document.Total})
+			}
+			entry["partialDocuments"] = partial
+		}
 		out = append(out, entry)
 	}
 	return out
+}
+
+// skipReasonText lists skipped files by reason in a stable order, for example
+// "1 encrypted, 2 no text".
+func skipReasonText(reasons map[string]int) string {
+	names := make([]string, 0, len(reasons))
+	for name := range reasons {
+		names = append(names, name)
+	}
+	sort.Strings(names)
+
+	parts := make([]string, 0, len(names))
+	for _, name := range names {
+		parts = append(parts, fmt.Sprintf("%d %s", reasons[name], name))
+	}
+
+	return strings.Join(parts, ", ")
 }
 
 // shellQuote wraps a value that a shell would split or expand. Single quotes are literal in

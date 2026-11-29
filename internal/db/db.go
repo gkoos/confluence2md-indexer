@@ -924,6 +924,33 @@ WHERE c.document_id = ? AND e.name = ?`, documentID, name).Scan(&count)
 	return count, nil
 }
 
+// DocumentCurrent reports whether the store holds a document last modified at modifiedAt,
+// with chunks, and, when an embedding identity is named, with a vector of that identity for
+// every chunk. A caller that gets true can keep the document without reading its file again.
+// Any doubt (no row, an unreadable count) reports false, which only costs a read.
+func DocumentCurrent(ctx context.Context, database *sql.DB, documentID string, modifiedAt string, embeddingName string) bool {
+	if database == nil || modifiedAt == "" {
+		return false
+	}
+
+	var stored string
+	var chunks int
+	err := database.QueryRowContext(ctx, `
+SELECT d.last_modified_at, (SELECT COUNT(*) FROM chunks WHERE document_id = d.id)
+FROM documents d
+WHERE d.id = ?`, documentID).Scan(&stored, &chunks)
+	if err != nil || stored != modifiedAt || chunks == 0 {
+		return false
+	}
+	if strings.TrimSpace(embeddingName) == "" {
+		return true
+	}
+
+	vectors, err := countChunkEmbeddings(ctx, database, documentID, embeddingName)
+
+	return err == nil && vectors == chunks
+}
+
 // DeleteEmbeddingsNotNamed removes vectors belonging to another identity, so an
 // index only ever holds one vector space.
 func DeleteEmbeddingsNotNamed(ctx context.Context, database *sql.DB, name string) (int64, error) {

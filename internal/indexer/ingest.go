@@ -1,12 +1,14 @@
 package indexer
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
 	"sort"
 	"strings"
+	"time"
 )
 
 const (
@@ -49,6 +51,10 @@ type DocumentInput struct {
 	ContentHash string
 	Metadata    Metadata
 	Chunks      []ChunkInput
+	// Unchanged marks a document the store already holds at this modification time. It
+	// carries only identity: the file was not read, so there are no chunks, and the index
+	// run keeps what is stored instead of writing it.
+	Unchanged bool
 }
 
 // MetadataFingerprint identifies every stored metadata value, including the ones
@@ -77,6 +83,30 @@ type Corpus struct {
 	// Skipped counts files a files source left out: links, files over the size limit,
 	// and files that are empty or not text.
 	Skipped int
+	// SkipReasons counts the skipped files by reason, nil when none were skipped.
+	SkipReasons map[string]int
+	// Partial lists documents that were indexed but not read completely.
+	Partial []PartialDocument
+}
+
+// PartialDocument is a document that was indexed with part of its content missing, such as
+// the pages of a PDF that could not be read.
+type PartialDocument struct {
+	// Path is the path below the source folder.
+	Path    string
+	Reason  string
+	Missing int
+	Total   int
+}
+
+// LoadOptions tunes how a source is read.
+type LoadOptions struct {
+	// Unchanged reports whether the store already holds a document at this modification
+	// time, complete with its vectors. A document format read through an extractor that is
+	// unchanged is returned without being read. Nil means every file is read.
+	Unchanged func(documentID string, modifiedAt string) bool
+	// Timeout bounds the extraction of one file. Zero means extract.DefaultTimeout.
+	Timeout time.Duration
 }
 
 type ChunkInput struct {
@@ -111,8 +141,14 @@ func LoadCorpus(folder string, chunkSize int, overlap int) (Corpus, error) {
 // LoadSource reads one source and namespaces every document id, and the ids of its
 // chunks, with the source id.
 func LoadSource(source Source, chunkSize int, overlap int) (Corpus, error) {
+	return LoadSourceWith(context.Background(), source, chunkSize, overlap, LoadOptions{})
+}
+
+// LoadSourceWith is LoadSource with a context, which stops the read of a large folder, and
+// options.
+func LoadSourceWith(ctx context.Context, source Source, chunkSize int, overlap int, opts LoadOptions) (Corpus, error) {
 	if source.Type == TypeFiles {
-		return loadFiles(source, chunkSize, overlap)
+		return loadFiles(ctx, source, chunkSize, overlap, opts)
 	}
 
 	return loadCorpus(source, chunkSize, overlap)
