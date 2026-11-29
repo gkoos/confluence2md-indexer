@@ -252,6 +252,27 @@ func TestAPanicInTheReaderDiscardsTheRuntime(t *testing.T) {
 	}
 }
 
+func TestACancelAfterAFinishedReadDoesNotDiscardTheRuntime(t *testing.T) {
+	backend := &fakeBackend{pages: []string{"a"}}
+	e := fakeReader(backend)
+	data := pdfMarker()
+
+	// extract.Run cancels its context as soon as a read returns; the next file's runtime
+	// must not pay for it.
+	for range 2000 {
+		ctx, cancel := context.WithCancel(context.Background())
+		if _, err := e.Extract(ctx, bytes.NewReader(data), int64(len(data))); err != nil {
+			t.Fatalf("read: %v", err)
+		}
+		cancel()
+	}
+	time.Sleep(100 * time.Millisecond)
+
+	if n := backend.interrupted.Load(); n != 0 {
+		t.Fatalf("the runtime was interrupted %d times after reads that had finished", n)
+	}
+}
+
 func TestADeadlineBetweenPagesStopsTheLoop(t *testing.T) {
 	pagesRead := 0
 	backend := &fakeBackend{pages: []string{"a", "b", "c", "d", "e"}}

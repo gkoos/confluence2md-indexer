@@ -93,15 +93,28 @@ func (e *Extractor) Extract(ctx context.Context, r io.ReaderAt, size int64) (res
 	}
 
 	// The runtime cannot be told to stop between two of its own calls, so a deadline that
-	// passes while one runs has to take the runtime down.
+	// passes while one runs has to take the runtime down. The caller cancels its context once
+	// a read returns, so the interrupt is only allowed while this read is still running:
+	// otherwise it could discard the runtime the next file is using.
+	var running sync.Mutex
+	finished := false
 	done := make(chan struct{})
-	defer close(done)
 	go func() {
 		select {
 		case <-ctx.Done():
-			e.backend.Interrupt()
+			running.Lock()
+			defer running.Unlock()
+			if !finished {
+				e.backend.Interrupt()
+			}
 		case <-done:
 		}
+	}()
+	defer func() {
+		running.Lock()
+		finished = true
+		running.Unlock()
+		close(done)
 	}()
 
 	defer func() {
