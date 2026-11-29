@@ -63,7 +63,7 @@ func TestLoadFilesFailsWhenNothingIsIndexable(t *testing.T) {
 		t.Fatalf("preflight: %v", err)
 	}
 	_, err := LoadSource(Source{ID: "notes", Type: TypeFiles, Folder: root}, 0, 0)
-	if err == nil || !strings.Contains(err.Error(), "no indexable text files") {
+	if err == nil || !strings.Contains(err.Error(), "no indexable files") {
 		t.Fatalf("err = %v, want a corpus with no documents rejected", err)
 	}
 }

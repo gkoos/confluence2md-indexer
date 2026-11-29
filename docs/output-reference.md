@@ -47,6 +47,8 @@ Field meaning:
 - `run id`: run-tracking identifier for this indexing run.
 - `runs recorded`: total runs persisted in DB run table.
 - `documents inserted/updated/skipped/deleted`: document-level write summary.
+- `source <id>: N files skipped (...)`: printed for a source that left files out, with the count per reason, for example `(1 encrypted, 2 no text)`.
+- `source <id>: <path> was indexed in part (...)`: printed for a document that was read only partly, with what is missing.
 - `chunks written`: chunk rows written during this run.
 - `embeddings written`: embedding rows written, followed by the embedding identity, the configuration layer that chose it, its capability and its dimension.
 - `embeddings pruned`: printed only when vectors belonging to another identity were removed.
@@ -83,7 +85,9 @@ Nested fields:
 - `sources[].id|type`: the source id and its type, `confluence` (crawler output) or `files` (a plain folder).
 - `sources[].folder|metadataPath`: the resolved folder and its `metadata.json`, which is empty for a `files` source.
 - `sources[].pageCount|checkedFiles`: pages and markdown files validated for that source. The top-level `pageCount` and `checkedFiles` total them.
-- optional `sources[].skippedFiles`: for a `files` source, the files left out because they are links, over the size limit, empty or not text.
+- optional `sources[].skippedFiles`: for a `files` source, the files left out because they are links, over their size limit, empty, not text, or documents the registered extractor could not read.
+- optional `sources[].skipReasons`: the same files counted by reason, an object such as `{"encrypted": 1, "no text": 2}`. The reasons are `link`, `too large`, `not text`, `no text`, `encrypted`, `corrupt`, `unsupported` and `timeout`. New reasons may be added.
+- optional `sources[].partialDocuments`: documents that were indexed but not read completely, each with `path`, `reason`, `missing` and `total` (for example 2 of 5 pages missing). A partial document is not counted as skipped.
 - `documents.inserted|updated|skipped|deleted`: per-run document counters.
 - `dbStats.runs|documents|chunks|embeddings`: DB aggregate counters.
 - `dbStats.vectorReady|vectorName|vectorCapability`: whether the index holds a usable vector channel, and which identity and capability it recorded.

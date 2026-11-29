@@ -361,12 +361,36 @@ A source can also be an ordinary folder of notes. The type is detected: a folder
 confluence2md-indexer index --source wiki=./exports/wiki --source notes=./my-notes --db ./all.db
 ```
 
-- It indexes `.md`, `.markdown` and `.txt` files, found recursively, in any case. Everything else is left alone, so binaries, databases and configuration files are never indexed.
+- It indexes `.md`, `.markdown` and `.txt` files, and the document formats listed under [Documents](#documents) below, found recursively, in any case. Everything else is left alone, so binaries, databases and configuration files are never indexed.
 - The document id is the source id and the path below the folder (`notes/ideas/one.md`), and `localPath` is that relative path, so an application can open the file by joining it to the folder. Moving or renaming a file is a deletion plus an addition.
 - The title is the first heading of a Markdown file, or the file name. Front matter is not indexed. Plain text has no headings, so a `#` line in a `.txt` file is just text.
 - The modification time is the file's own, and incremental runs skip a file whose content did not change.
 - Hidden files and folders (names starting with `.`) are skipped. Symbolic links are never followed, so a link cannot lead the walk out of the folder. Files over 8 MiB, empty files, and files that are not UTF-8 text (a NUL byte, or invalid UTF-8) are skipped too. The run reports how many.
 - An empty folder is an error and not an empty source, since indexing it would remove everything the source held; a crawler output folder that lost its `metadata.json` looks the same, and the message says so.
+
+#### Documents
+
+A `files` source also reads office documents. The text is extracted and indexed in place; nothing is converted to Markdown and the index schema is unchanged.
+
+| Format | Extension | Sections and breadcrumbs | Title |
+| --- | --- | --- | --- |
+| PDF | `.pdf` | one section per page, `Page N` | the file name |
+| Word | `.docx` | heading path (`Deployment > Rollback`), by style outline level | document title, else the first heading |
+| OpenDocument text | `.odt` | heading path, by outline level | document title, else the first heading |
+| PowerPoint | `.pptx` | `Slide N` and `Slide N > Notes`, in slide order | document title, else the first slide title |
+| Excel | `.xlsx` | one section per visible sheet, named after the sheet | document title, else the file name |
+| Rich Text | `.rtf` | one section, no breadcrumb | the file name |
+| Word 97 to 2003 | `.doc` | body without breadcrumb, then `Footnotes` and `Text boxes` | the file name |
+
+- Legacy binary `.xls` and `.ppt` files are not read and are ignored like any other file type. A file named `.docx`, `.xlsx` or `.pptx` that really is a legacy binary, or is another kind of package, is reported as `unsupported`.
+- The `.doc` reader is partial. It reads Word 97 to 2003 files through the piece table and has no styles, so there are no headings; headers, footers and comments are left out, and a table row is recognised by its end mark. A file from Word 95 or earlier, or one that only carries the `.doc` extension (RTF or HTML saved as `.doc`, for instance), is reported as `unsupported`.
+- There is no OCR. A PDF without a text layer (a scan) yields no document and is reported as `no text`.
+- Password protected files are skipped and reported as `encrypted`. Corrupt files are skipped as `corrupt`, and a file that takes longer than 60 seconds is skipped as `timeout`. One bad file never stops the run. The counts per reason are in `skipReasons` of the index output; see [docs/output-reference.md](docs/output-reference.md).
+- A PDF where some pages could not be read, or a workbook cut off at the cell limit (2,000,000 cells), is indexed with what was read and listed under `partialDocuments`.
+- Largest file: 100 MB for PDF, 50 MB for the other document formats, 8 MiB for text.
+- Word and OpenDocument text skip tracked deletions, comments, and generated tables of contents; footnotes are indexed under a `Footnotes` heading. PowerPoint skips footers, dates and slide numbers. Excel reads shared and inline strings, numbers, booleans and dates (as ISO dates), and skips hidden sheets; formulas are not evaluated, the stored result is read.
+- A file is re-read only when its modification time changed. A new version of the indexer that reads a format better does not re-read files on its own: run `index --rebuild` once after upgrading.
+- The PDF reader is PDFium compiled to WebAssembly, run inside the binary, so no system library is needed and the binary stays static. It starts only when the first PDF is read, and the first start compiles it, which takes a few seconds; the result is cached in the user cache folder (`confluence2md-indexer/wasm`) and later starts take a fraction of a second. Build with `-tags nopdf` to leave PDF support out; such a binary ignores `.pdf` files like any other file type.
 
 ### Indexing Flow
 

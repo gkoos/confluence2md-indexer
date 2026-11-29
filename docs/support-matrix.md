@@ -13,6 +13,25 @@ Policy:
 | windows | amd64 | draft | Release candidate target |
 | darwin | arm64 | draft | Release candidate target |
 
+## Document formats
+
+All six release targets are built with the document readers, including the PDF reader (PDFium
+compiled to WebAssembly, pure Go, `CGO_ENABLED=0`). The cross-compile of the six targets and the
+`nopdf` build were checked; the reader tests run in CI on Linux (amd64 and arm64), Windows and
+macOS. No target has a separate build without PDF support.
+
+| Format | Extension | Notes |
+| --- | --- | --- |
+| PDF | `.pdf` | text layer only, no OCR; `-tags nopdf` builds without it |
+| Word | `.docx` | |
+| OpenDocument text | `.odt` | |
+| PowerPoint | `.pptx` | |
+| Excel | `.xlsx` | cut off at 2,000,000 cells per workbook |
+| Rich Text | `.rtf` | |
+| Word 97 to 2003 | `.doc` | partial: no headings, no headers, footers or comments; Word 95 and earlier are not read |
+
+Legacy binary `.xls` and `.ppt` are not supported.
+
 ## Release gate checks per target
 
 1. Binary builds successfully.
