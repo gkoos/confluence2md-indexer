@@ -350,6 +350,14 @@ The full key and behaviour reference is in [metadata.md](metadata.md).
 
 ## CI and Release Notes
 
+- document readers are fuzzed for 30 seconds each in CI (`FuzzPackages`, `FuzzXMLBodies`, `FuzzRTF`) and
+  their tests run on Linux (amd64, arm64), Windows and macOS
+- a document reader that is improved does not re-read files on its own, because unchanged files
+  are skipped by modification time; run `index --rebuild` once after upgrading to apply it
+- the first PDF read in a process starts the WebAssembly runtime (a few seconds on the first run
+  of a machine, then a fraction of a second from the cache in the user cache folder under
+  `confluence2md-indexer/wasm`; an unwritable cache folder falls back to memory)
+
 - CI enforces minimum coverage via `task coverage:check`
 - release pipeline builds reproducible binaries across supported targets
 - support targets and gates are described in [support-matrix.md](support-matrix.md)

@@ -48,11 +48,43 @@ jobs:
       - name: Fuzz the FTS query builder
         run: go test -run=^$ -fuzz=FuzzBuildMatchExpression -fuzztime=30s ./internal/db
 
+      - name: Fuzz the Office and OpenDocument readers
+        run: |
+          go test -run=^$ -fuzz=FuzzPackages -fuzztime=30s ./internal/extract/office
+          go test -run=^$ -fuzz=FuzzXMLBodies -fuzztime=30s ./internal/extract/office
+
+      - name: Fuzz the RTF reader
+        run: go test -run=^$ -fuzz=FuzzRTF -fuzztime=30s ./internal/extract/rtf
+
       - name: Run vector smoke gate
         run: go run ./internal/tools/smokevector
 
       - name: Run vet
         run: go vet ./...
+
+  extraction:
+    # The readers parse untrusted files and the PDF reader runs a WebAssembly runtime, so
+    # they are tested on every platform the release builds for, not on one.
+    name: Extraction (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, ubuntu-24.04-arm, windows-latest, macos-latest]
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup Go
+        uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: go.mod
+          check-latest: true
+          cache: true
+
+      - name: Test the readers and the command
+        run: go test ./internal/extract/... ./internal/indexer/... ./cmd/...
 
   lint:
     name: Lint
