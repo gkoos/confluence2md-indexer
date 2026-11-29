@@ -33,6 +33,9 @@ const (
 
 	// ReasonPagesFailed is the reason of a partial document whose pages could not all be read.
 	ReasonPagesFailed Reason = "pages failed"
+
+	// ReasonCellLimit is the reason of a partial spreadsheet that was cut off at the cell limit.
+	ReasonCellLimit Reason = "cell limit"
 )
 
 // Section is a part of a document with the path that leads to it, such as "Page 3" or

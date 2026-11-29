@@ -225,7 +225,11 @@ func (a *App) runIndex(args []string) int {
 				fmt.Printf("  source %s: %d files skipped (%s)\n", source.ID, source.SkippedFiles, skipReasonText(source.SkipReasons))
 			}
 			for _, partial := range source.PartialDocuments {
-				fmt.Printf("  source %s: %s was indexed in part (%s: %d of %d missing)\n", source.ID, partial.Path, partial.Reason, partial.Missing, partial.Total)
+				if partial.Total > 0 {
+					fmt.Printf("  source %s: %s was indexed in part (%s: %d of %d missing)\n", source.ID, partial.Path, partial.Reason, partial.Missing, partial.Total)
+				} else {
+					fmt.Printf("  source %s: %s was indexed in part (%s)\n", source.ID, partial.Path, partial.Reason)
+				}
 			}
 		}
 		fmt.Printf("db path: %s\n", indexResp.DBPath)

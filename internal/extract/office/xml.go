@@ -108,6 +108,37 @@ func attr(start xml.StartElement, local string) string {
 	return ""
 }
 
+// relationshipID returns the r:id attribute of an element, which names a relationship. It
+// is told apart by its namespace from the plain "id" attributes the same elements carry.
+func relationshipID(start xml.StartElement) string {
+	for _, a := range start.Attr {
+		if a.Name.Local == "id" && (a.Name.Space == relationshipsNamespace || a.Name.Space == relationshipsStrictNamespace) {
+			return a.Value
+		}
+	}
+
+	return ""
+}
+
+const (
+	relationshipsNamespace       = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
+	relationshipsStrictNamespace = "http://purl.oclc.org/ooxml/officeDocument/relationships"
+)
+
+// relationshipsByID returns the relationships of a part keyed by their id.
+func (a *archive) relationshipsByID(ctx context.Context, part string) (map[string]relationship, error) {
+	found, err := a.relationshipsOf(ctx, part)
+	if err != nil {
+		return nil, err
+	}
+	byID := make(map[string]relationship, len(found))
+	for _, rel := range found {
+		byID[rel.ID] = rel
+	}
+
+	return byID, nil
+}
+
 // relationshipsOf reads the relationships of a part, which is empty when it has none.
 func (a *archive) relationshipsOf(ctx context.Context, part string) ([]relationship, error) {
 	source, err := a.open(relsName(part))
@@ -130,7 +161,7 @@ func (a *archive) relationshipsOf(ctx context.Context, part string) ([]relations
 			return nil, err
 		}
 		if start, ok := token.(xml.StartElement); ok && start.Name.Local == "Relationship" && attr(start, "TargetMode") != "External" {
-			found = append(found, relationship{Type: attr(start, "Type"), Target: attr(start, "Target")})
+			found = append(found, relationship{ID: attr(start, "Id"), Type: attr(start, "Type"), Target: attr(start, "Target")})
 		}
 	}
 }

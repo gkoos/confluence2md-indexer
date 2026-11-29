@@ -193,6 +193,7 @@ func (g *guardedReader) Close() error { return g.reader.Close() }
 
 // relationship is one entry of a part's relationships file.
 type relationship struct {
+	ID     string
 	Type   string
 	Target string
 }

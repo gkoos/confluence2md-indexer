@@ -7,4 +7,7 @@ import (
 
 func init() {
 	extract.Register(office.DOCX{})
+	extract.Register(office.ODT{})
+	extract.Register(office.PPTX{})
+	extract.Register(office.XLSX{})
 }
