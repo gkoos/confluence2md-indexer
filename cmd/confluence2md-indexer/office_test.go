@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/gkoos/confluence2md-indexer/internal/extract/doc/doctest"
 	"github.com/gkoos/confluence2md-indexer/internal/extract/office/officetest"
 )
 
@@ -32,6 +33,7 @@ func TestTheCommandIndexesEveryOfficeFormat(t *testing.T) {
 			Sheets: []officetest.Sheet{{Name: "Budget", Rows: officetest.Row(officetest.CellShared("A1", 0), officetest.CellNumber("B1", "46354", 1))}},
 		}.File(),
 		"letter.rtf":  []byte(`{\rtf1\ansi{\fonttbl{\f0 Arial;}}rtfbodyword caf\'e9\par}`),
+		"old.doc":     doctest.Doc{Main: "docbodyword\r", Footnotes: "docnoteword\r", Pad: 5000}.File(),
 		"locked.docx": append([]byte{0xD0, 0xCF, 0x11, 0xE0, 0xA1, 0xB1, 0x1A, 0xE1}, make([]byte, 600)...),
 	}
 	for name, content := range files {
@@ -57,13 +59,13 @@ func TestTheCommandIndexesEveryOfficeFormat(t *testing.T) {
 	if exit != 0 || json.Unmarshal([]byte(out), &first) != nil {
 		t.Fatalf("index exit = %d, output:\n%s", exit, out)
 	}
-	if first.Documents.Inserted != 6 || first.Sources[0].SkipReasons["unsupported"] != 1 {
+	if first.Documents.Inserted != 7 || first.Sources[0].SkipReasons["unsupported"] != 1 {
 		t.Fatalf("first run = %+v, want the six documents indexed and the old binary file reported", first)
 	}
 
 	exit, out = run(t, index...)
 	var second indexOutput
-	if exit != 0 || json.Unmarshal([]byte(out), &second) != nil || second.Documents.Inserted != 0 || second.Documents.Skipped != 6 {
+	if exit != 0 || json.Unmarshal([]byte(out), &second) != nil || second.Documents.Inserted != 0 || second.Documents.Skipped != 7 {
 		t.Fatalf("second run (exit %d) = %+v, want every document kept", exit, second)
 	}
 
@@ -79,6 +81,9 @@ func TestTheCommandIndexesEveryOfficeFormat(t *testing.T) {
 		"Notes":            "docs/deck.pptx",
 		"xlsxbodyword":     "docs/sheet.xlsx",
 		"rtfbodyword":      "docs/letter.rtf",
+		"docbodyword":      "docs/old.doc",
+		"docnoteword":      "docs/old.doc",
+		"Footnotes":        "docs/old.doc",
 		"Budget":           "docs/sheet.xlsx",
 		"2026":             "docs/sheet.xlsx",
 	} {

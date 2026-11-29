@@ -28,8 +28,9 @@ macOS. No target has a separate build without PDF support.
 | PowerPoint | `.pptx` | |
 | Excel | `.xlsx` | cut off at 2,000,000 cells per workbook |
 | Rich Text | `.rtf` | |
+| Word 97 to 2003 | `.doc` | partial: no headings, no headers, footers or comments; Word 95 and earlier are not read |
 
-Legacy binary `.doc`, `.xls` and `.ppt` are not supported.
+Legacy binary `.xls` and `.ppt` are not supported.
 
 ## Release gate checks per target
 

@@ -380,8 +380,10 @@ A `files` source also reads office documents. The text is extracted and indexed 
 | PowerPoint | `.pptx` | `Slide N` and `Slide N > Notes`, in slide order | document title, else the first slide title |
 | Excel | `.xlsx` | one section per visible sheet, named after the sheet | document title, else the file name |
 | Rich Text | `.rtf` | one section, no breadcrumb | the file name |
+| Word 97 to 2003 | `.doc` | body without breadcrumb, then `Footnotes` and `Text boxes` | the file name |
 
-- Legacy binary `.doc`, `.xls` and `.ppt` files are not read and are ignored like any other file type. A file named `.docx`, `.xlsx` or `.pptx` that really is a legacy binary, or is another kind of package, is reported as `unsupported`.
+- Legacy binary `.xls` and `.ppt` files are not read and are ignored like any other file type. A file named `.docx`, `.xlsx` or `.pptx` that really is a legacy binary, or is another kind of package, is reported as `unsupported`.
+- The `.doc` reader is partial. It reads Word 97 to 2003 files through the piece table and has no styles, so there are no headings; headers, footers and comments are left out, and a table row is recognised by its end mark. A file from Word 95 or earlier, or one that only carries the `.doc` extension (RTF or HTML saved as `.doc`, for instance), is reported as `unsupported`.
 - There is no OCR. A PDF without a text layer (a scan) yields no document and is reported as `no text`.
 - Password protected files are skipped and reported as `encrypted`. Corrupt files are skipped as `corrupt`, and a file that takes longer than 60 seconds is skipped as `timeout`. One bad file never stops the run. The counts per reason are in `skipReasons` of the index output; see [docs/output-reference.md](docs/output-reference.md).
 - A PDF where some pages could not be read, or a workbook cut off at the cell limit (2,000,000 cells), is indexed with what was read and listed under `partialDocuments`.

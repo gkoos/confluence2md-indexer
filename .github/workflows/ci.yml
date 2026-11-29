@@ -56,6 +56,11 @@ jobs:
       - name: Fuzz the RTF reader
         run: go test -run=^$ -fuzz=FuzzRTF -fuzztime=30s ./internal/extract/rtf
 
+      - name: Fuzz the legacy Word reader
+        run: |
+          go test -run=^$ -fuzz=FuzzDOC$ -fuzztime=30s ./internal/extract/doc
+          go test -run=^$ -fuzz=FuzzDOCStreams -fuzztime=30s ./internal/extract/doc
+
       - name: Run vector smoke gate
         run: go run ./internal/tools/smokevector
 

@@ -35,7 +35,8 @@ This keeps one implementation path for command behavior while preserving stable 
   - extractor registry (`Register`, `Lookup`) and `Run`, which adds the per-file deadline,
     panic recovery and the skip reason of a file that cannot be read
   - `pdf` (PDFium compiled to WebAssembly, started on the first PDF), `office` (DOCX, ODT,
-    PPTX, XLSX over shared zip and XML helpers with size, depth and ratio limits) and `rtf`
+    PPTX, XLSX over shared zip and XML helpers with size, depth and ratio limits), `rtf` and `doc`
+    (Word 97 to 2003, an OLE2 compound file read through its piece table)
   - `formats` registers them and is imported only by the command, so `pkg/indexerapi` and
     the MCP server do not carry the readers
 - `internal/db`
