@@ -31,6 +31,7 @@ func TestTheCommandIndexesEveryOfficeFormat(t *testing.T) {
 			Shared: []string{"<t>xlsxbodyword</t>"},
 			Sheets: []officetest.Sheet{{Name: "Budget", Rows: officetest.Row(officetest.CellShared("A1", 0), officetest.CellNumber("B1", "46354", 1))}},
 		}.File(),
+		"letter.rtf":  []byte(`{\rtf1\ansi{\fonttbl{\f0 Arial;}}rtfbodyword caf\'e9\par}`),
 		"locked.docx": append([]byte{0xD0, 0xCF, 0x11, 0xE0, 0xA1, 0xB1, 0x1A, 0xE1}, make([]byte, 600)...),
 	}
 	for name, content := range files {
@@ -56,13 +57,13 @@ func TestTheCommandIndexesEveryOfficeFormat(t *testing.T) {
 	if exit != 0 || json.Unmarshal([]byte(out), &first) != nil {
 		t.Fatalf("index exit = %d, output:\n%s", exit, out)
 	}
-	if first.Documents.Inserted != 5 || first.Sources[0].SkipReasons["unsupported"] != 1 {
-		t.Fatalf("first run = %+v, want the five documents indexed and the old binary file reported", first)
+	if first.Documents.Inserted != 6 || first.Sources[0].SkipReasons["unsupported"] != 1 {
+		t.Fatalf("first run = %+v, want the six documents indexed and the old binary file reported", first)
 	}
 
 	exit, out = run(t, index...)
 	var second indexOutput
-	if exit != 0 || json.Unmarshal([]byte(out), &second) != nil || second.Documents.Inserted != 0 || second.Documents.Skipped != 5 {
+	if exit != 0 || json.Unmarshal([]byte(out), &second) != nil || second.Documents.Inserted != 0 || second.Documents.Skipped != 6 {
 		t.Fatalf("second run (exit %d) = %+v, want every document kept", exit, second)
 	}
 
@@ -77,6 +78,7 @@ func TestTheCommandIndexesEveryOfficeFormat(t *testing.T) {
 		"speakernotesword": "docs/deck.pptx",
 		"Notes":            "docs/deck.pptx",
 		"xlsxbodyword":     "docs/sheet.xlsx",
+		"rtfbodyword":      "docs/letter.rtf",
 		"Budget":           "docs/sheet.xlsx",
 		"2026":             "docs/sheet.xlsx",
 	} {
