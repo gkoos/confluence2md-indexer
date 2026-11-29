@@ -30,6 +30,9 @@ const (
 	ReasonTimeout     Reason = "timeout"
 	ReasonNotText     Reason = "not text"
 	ReasonLink        Reason = "link"
+
+	// ReasonPagesFailed is the reason of a partial document whose pages could not all be read.
+	ReasonPagesFailed Reason = "pages failed"
 )
 
 // Section is a part of a document with the path that leads to it, such as "Page 3" or
