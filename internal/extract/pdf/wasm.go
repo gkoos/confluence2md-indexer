@@ -62,8 +62,11 @@ func openCompilationCache() wazero.CompilationCache {
 
 // wasmRuntime is one PDFium instance inside a WebAssembly runtime.
 type wasmRuntime struct {
-	cancel   context.CancelFunc
-	pool     pdfium.Pool
+	cancel context.CancelFunc
+	pool   pdfium.Pool
+	// mu serialises the calls into instance with its release. The library's instance is not
+	// safe against a Close from another goroutine while a call is running.
+	mu       sync.Mutex
 	instance pdfium.Pdfium
 }
 
@@ -103,11 +106,14 @@ func startWasm(ctx context.Context, cancel context.CancelFunc) (*wasmRuntime, er
 	return &wasmRuntime{cancel: cancel, pool: pool, instance: instance}, nil
 }
 
-// close stops whatever the runtime is doing and releases it. Cancelling first is what
-// interrupts a call in flight; the closes after it can fail on a module that is already
-// gone, which does not matter.
+// close stops whatever the runtime is doing and releases it. Cancelling first, without the
+// lock, is what interrupts a call in flight; the release then waits for that call to return.
+// The closes can fail on a module that is already gone, which does not matter.
 func (r *wasmRuntime) close() {
 	r.cancel()
+
+	r.mu.Lock()
+	defer r.mu.Unlock()
 	quietly(func() { _ = r.instance.Close() })
 	quietly(func() { _ = r.pool.Close() })
 }
@@ -118,6 +124,9 @@ func quietly(f func()) {
 }
 
 func (r *wasmRuntime) open(data []byte) (document, error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+
 	opened, err := r.instance.OpenDocument(&requests.OpenDocument{File: &data})
 	if err != nil {
 		return nil, openFailure(err)
@@ -154,6 +163,9 @@ type wasmDocument struct {
 func (d *wasmDocument) Pages() int { return d.pages }
 
 func (d *wasmDocument) PageText(index int) (string, error) {
+	d.runtime.mu.Lock()
+	defer d.runtime.mu.Unlock()
+
 	page, err := d.runtime.instance.GetPageText(&requests.GetPageText{
 		Page: requests.Page{ByIndex: &requests.PageByIndex{Document: d.handle, Index: index}},
 	})
@@ -165,6 +177,9 @@ func (d *wasmDocument) PageText(index int) (string, error) {
 }
 
 func (d *wasmDocument) Close() {
+	d.runtime.mu.Lock()
+	defer d.runtime.mu.Unlock()
+
 	quietly(func() {
 		_, _ = d.runtime.instance.FPDF_CloseDocument(&requests.FPDF_CloseDocument{Document: d.handle})
 	})
