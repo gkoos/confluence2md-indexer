@@ -96,6 +96,17 @@ func TestRunStopsAnExtractorThatWatchesItsContext(t *testing.T) {
 	}
 }
 
+func TestRunRejectsAResultThatArrivedAfterTheDeadline(t *testing.T) {
+	_, err := run(t, stub{max: 1 << 20, extract: func(ctx context.Context, _ io.ReaderAt, _ int64) (Result, error) {
+		<-ctx.Done()
+
+		return Result{Sections: []Section{{Text: "late"}}}, nil
+	}}, 20*time.Millisecond)
+	if ReasonOf(err) != ReasonTimeout {
+		t.Fatalf("reason = %q (%v), want %q for work that ignored its deadline", ReasonOf(err), err, ReasonTimeout)
+	}
+}
+
 func TestRunReturnsAParentCancellationAsIs(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()

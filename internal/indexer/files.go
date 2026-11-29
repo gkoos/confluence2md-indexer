@@ -11,6 +11,7 @@ import (
 	"path"
 	"path/filepath"
 	"strings"
+	"sync"
 	"time"
 	"unicode/utf8"
 
@@ -366,13 +367,17 @@ func loadExtracted(ctx context.Context, root *os.Root, source Source, file sourc
 	defer func() { _ = handle.Close() }()
 
 	// The section reader keeps an extractor inside the size that was checked, even if the
-	// file grows while it is being read.
-	result, err := extract.Run(ctx, extractor, io.NewSectionReader(handle, 0, size), size, opts.Timeout)
+	// file grows while it is being read. The watch tells a file that cannot be read from one
+	// that is bad: only the second is skipped.
+	watch := &readWatch{r: io.NewSectionReader(handle, 0, size)}
+	result, err := extract.Run(ctx, extractor, watch, size, opts.Timeout)
+	if ctx.Err() != nil {
+		return DocumentInput{}, extractedOutcome{}, ctx.Err()
+	}
+	if readErr := watch.failure(); readErr != nil {
+		return DocumentInput{}, extractedOutcome{}, fmt.Errorf("read %s in source folder %s: %w", file.RelPath, source.Folder, readErr)
+	}
 	if err != nil {
-		if ctx.Err() != nil {
-			return DocumentInput{}, extractedOutcome{}, ctx.Err()
-		}
-
 		return DocumentInput{}, extractedOutcome{reason: extract.ReasonOf(err)}, nil
 	}
 
@@ -433,6 +438,33 @@ func sectionsHash(sections []contentSection) string {
 	}
 
 	return ContentHash(builder.String())
+}
+
+// readWatch remembers the first error of a read that is not the end of the file.
+type readWatch struct {
+	r   io.ReaderAt
+	mu  sync.Mutex
+	err error
+}
+
+func (w *readWatch) ReadAt(p []byte, off int64) (int, error) {
+	n, err := w.r.ReadAt(p, off)
+	if err != nil && !errors.Is(err, io.EOF) {
+		w.mu.Lock()
+		if w.err == nil {
+			w.err = err
+		}
+		w.mu.Unlock()
+	}
+
+	return n, err
+}
+
+func (w *readWatch) failure() error {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+
+	return w.err
 }
 
 // errSkipFile marks a file that is left out on purpose: not a regular file, or too large.

@@ -1,6 +1,7 @@
 package office
 
 import (
+	"context"
 	"fmt"
 	"strings"
 	"testing"
@@ -56,6 +57,20 @@ func TestODTWhiteSpaceFollowsTheStandard(t *testing.T) {
 	}
 	if got := sectionOf(t, result, ""); got != "one two three   four\tfive\nsix" {
 		t.Fatalf("text = %q, want runs of white space collapsed and the explicit ones kept", got)
+	}
+}
+
+func TestODTSpaceCountsAreBoundedForTheWholeDocument(t *testing.T) {
+	content := `<office:document-content ` + officetest.ODFNamespaces + `><office:body><office:text><text:p>` +
+		strings.Repeat(`<text:s text:c="1000"/>`, 5000) + `</text:p></office:text></office:body></office:document-content>`
+
+	walker := &odfWalker{body: &outline{}}
+	walker.x = newReader(context.Background(), strings.NewReader(content))
+	if err := walker.walk(); err != nil {
+		t.Fatal(err)
+	}
+	if walker.expanded > maxExpandedSpaces+5000 {
+		t.Fatalf("expanded %d spaces, want at most %d", walker.expanded, maxExpandedSpaces)
 	}
 }
 

@@ -273,6 +273,32 @@ func TestACancelAfterAFinishedReadDoesNotDiscardTheRuntime(t *testing.T) {
 	}
 }
 
+func TestADeadlineCutsAColdStartShort(t *testing.T) {
+	restore := startRuntime
+	t.Cleanup(func() { startRuntime = restore })
+	startRuntime = func(ctx context.Context, cancel context.CancelFunc) (*wasmRuntime, error) {
+		<-ctx.Done()
+		cancel()
+
+		return nil, ctx.Err()
+	}
+
+	e := New()
+	started := time.Now()
+	_, err := read(t, e, pdftest.Build("x"), 100*time.Millisecond)
+	if extract.ReasonOf(err) != extract.ReasonTimeout {
+		t.Fatalf("reason = %q (%v), want %q", extract.ReasonOf(err), err, extract.ReasonTimeout)
+	}
+	if elapsed := time.Since(started); elapsed > 5*time.Second {
+		t.Fatalf("the deadline took %s to cut the start short", elapsed)
+	}
+
+	startRuntime = restore
+	if result, err := read(t, e, pdftest.Build("after"), time.Minute); err != nil || len(result.Sections) != 1 {
+		t.Fatalf("result = %+v, %v, a start that was cut short must not be remembered as a failure", result, err)
+	}
+}
+
 func TestADeadlineBetweenPagesStopsTheLoop(t *testing.T) {
 	pagesRead := 0
 	backend := &fakeBackend{pages: []string{"a", "b", "c", "d", "e"}}

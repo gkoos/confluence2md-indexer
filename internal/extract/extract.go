@@ -185,6 +185,10 @@ func Run(ctx context.Context, e Extractor, r io.ReaderAt, size int64, timeout ti
 	}()
 
 	result, err = e.Extract(runCtx, r, size)
+	if err == nil {
+		// A reader that finished after the deadline or a cancel did not finish in time.
+		err = runCtx.Err()
+	}
 	if err != nil {
 		if ctx.Err() != nil {
 			return Result{}, ctx.Err()

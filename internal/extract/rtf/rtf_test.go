@@ -54,10 +54,11 @@ func TestDestinationsThatAreNotTextAreLeftOut(t *testing.T) {
 
 func TestCodePages(t *testing.T) {
 	for name, tc := range map[string]struct{ document, want string }{
-		"default is Windows-1252": {`{\rtf1\ansi caf\'e9 \'80}`, "café €"},
-		"Cyrillic":                {`{\rtf1\ansi\ansicpg1251 \'cf\'f0\'e8\'e2\'e5\'f2}`, "Привет"},
-		"Shift JIS":               {`{\rtf1\ansi\ansicpg932 \'93\'fa\'96\'7b}`, "日本"},
-		"unknown page":            {`{\rtf1\ansi\ansicpg99999 \'e9}`, "é"},
+		"default is Windows-1252":   {`{\rtf1\ansi caf\'e9 \'80}`, "café €"},
+		"Cyrillic":                  {`{\rtf1\ansi\ansicpg1251 \'cf\'f0\'e8\'e2\'e5\'f2}`, "Привет"},
+		"Shift JIS":                 {`{\rtf1\ansi\ansicpg932 \'93\'fa\'96\'7b}`, "日本"},
+		"Shift JIS, raw trail byte": {"{\\rtf1\\ansi\\ansicpg932 \x83\x65}", "\u30c6"},
+		"unknown page":              {`{\rtf1\ansi\ansicpg99999 \'e9}`, "é"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			text, err := read(t, tc.document)
@@ -70,14 +71,17 @@ func TestCodePages(t *testing.T) {
 
 func TestUnicodeEscapes(t *testing.T) {
 	for name, tc := range map[string]struct{ document, want string }{
-		"fallback skipped":      {`{\rtf1\ansi caf\u233?}`, "café"},
-		"uc0 has no fallback":   {`{\rtf1\ansi\uc0 caf\u233 x}`, "caféx"},
-		"uc2 skips two":         {`{\rtf1\ansi\uc2 caf\u233\'e9\'e9x}`, "caféx"},
-		"surrogate pair":        {`{\rtf1\ansi \u-10179?\u-8704?}`, "\U0001F600"},
-		"upr keeps the twin":    {`{\rtf1\ansi{\upr{ansi text}{\*\ud{\uc0 unicode text}}}}`, "unicode text"},
-		"escaped specials":      {`{\rtf1\ansi a\\b\{c\}d\~e}`, "a\\b{c}d\u00a0e"},
-		"typographic":           {`{\rtf1\ansi a\emdash b\lquote c\rquote}`, "a\u2014b\u2018c\u2019"},
-		"binary data is jumped": {`{\rtf1 a\bin3 {}} b}`, "a b"},
+		"fallback skipped":       {`{\rtf1\ansi caf\u233?}`, "café"},
+		"uc0 has no fallback":    {`{\rtf1\ansi\uc0 caf\u233 x}`, "caféx"},
+		"uc2 skips two":          {`{\rtf1\ansi\uc2 caf\u233\'e9\'e9x}`, "caféx"},
+		"surrogate pair":         {`{\rtf1\ansi \u-10179?\u-8704?}`, "\U0001F600"},
+		"upr keeps the twin":     {`{\rtf1\ansi{\upr{ansi text}{\*\ud{\uc0 unicode text}}}}`, "unicode text"},
+		"escaped specials":       {`{\rtf1\ansi a\\b\{c\}d\~e}`, "a\\b{c}d\u00a0e"},
+		"typographic":            {`{\rtf1\ansi a\emdash b\lquote c\rquote}`, "a\u2014b\u2018c\u2019"},
+		"binary data is jumped":  {`{\rtf1 a\bin3 {}} b}`, "a b"},
+		"emdash is the fallback": {`{\rtf1\ansi\uc1\u8212\emdash X}`, "\u2014X"},
+		"tilde is the fallback":  {`{\rtf1\ansi\uc1\u233\~X}`, "éX"},
+		"info stays skipped":     {`{\rtf1\ansi{\info{\title{\upr{ANSI title}{\*\ud Unicode title}}}}Body}`, "Body"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			text, err := read(t, tc.document)

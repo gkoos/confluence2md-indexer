@@ -99,7 +99,9 @@ func (e *Extractor) Extract(ctx context.Context, r io.ReaderAt, size int64) (res
 	var running sync.Mutex
 	finished := false
 	done := make(chan struct{})
+	exited := make(chan struct{})
 	go func() {
+		defer close(exited)
 		select {
 		case <-ctx.Done():
 			running.Lock()
@@ -115,6 +117,7 @@ func (e *Extractor) Extract(ctx context.Context, r io.ReaderAt, size int64) (res
 		finished = true
 		running.Unlock()
 		close(done)
+		<-exited
 	}()
 
 	defer func() {
@@ -178,13 +181,22 @@ func cleanText(text string) string {
 
 // wasmBackend starts the PDFium runtime on first use.
 type wasmBackend struct {
+	// startMu serialises starts. Interrupt does not take it, so it can cut a start short.
+	startMu sync.Mutex
+
 	mu      sync.Mutex
 	runtime *wasmRuntime
 	// failed remembers a runtime that could not start, so every later PDF fails at once and
 	// does not pay the start-up cost again.
 	failed error
 	starts int
+	// generation counts interrupts, so a start can tell that it was cut short.
+	generation  int
+	cancelStart context.CancelFunc
 }
+
+// startRuntime is startWasm, replaced in tests.
+var startRuntime = startWasm
 
 func (b *wasmBackend) startCount() int {
 	b.mu.Lock()
@@ -194,17 +206,39 @@ func (b *wasmBackend) startCount() int {
 }
 
 func (b *wasmBackend) current() (*wasmRuntime, error) {
-	b.mu.Lock()
-	defer b.mu.Unlock()
+	b.startMu.Lock()
+	defer b.startMu.Unlock()
 
+	b.mu.Lock()
 	if b.failed != nil {
+		defer b.mu.Unlock()
+
 		return nil, b.failed
 	}
 	if b.runtime != nil {
+		defer b.mu.Unlock()
+
 		return b.runtime, nil
 	}
+	ctx, cancel := context.WithCancel(context.Background())
+	b.cancelStart = cancel
+	generation := b.generation
+	b.mu.Unlock()
 
-	started, err := startWasm()
+	// Starting takes seconds when nothing is cached, and runs without b.mu so that a deadline
+	// can interrupt it.
+	started, err := startRuntime(ctx, cancel)
+
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	b.cancelStart = nil
+	if b.generation != generation {
+		if started != nil {
+			started.close()
+		}
+
+		return nil, context.Canceled
+	}
 	if err != nil {
 		b.failed = extract.Fail(extract.ReasonUnsupported, fmt.Errorf("the PDF runtime did not start: %w", err))
 
@@ -227,10 +261,15 @@ func (b *wasmBackend) Open(data []byte) (document, error) {
 
 func (b *wasmBackend) Interrupt() {
 	b.mu.Lock()
+	b.generation++
 	runtime := b.runtime
 	b.runtime = nil
+	cancelStart := b.cancelStart
 	b.mu.Unlock()
 
+	if cancelStart != nil {
+		cancelStart()
+	}
 	if runtime != nil {
 		runtime.close()
 	}

@@ -43,6 +43,10 @@ func (Reader) MaxSize() int64 { return MaxSize }
 // by tabs, and the font, colour and style tables, headers, footers, pictures, field
 // instructions and every other ignorable destination are left out.
 func (Reader) Extract(ctx context.Context, r io.ReaderAt, size int64) (extract.Result, error) {
+	if err := ctx.Err(); err != nil {
+		return extract.Result{}, err
+	}
+
 	data, err := io.ReadAll(io.NewSectionReader(r, 0, size))
 	if err != nil {
 		return extract.Result{}, err
@@ -71,6 +75,11 @@ type group struct {
 	unicodeSkip int
 	// skipNext is how many characters after a \u escape are its ANSI fallback.
 	skipNext int
+	// upr marks a group that is skipped only because it is the ANSI half of a Unicode pair.
+	upr bool
+	// locked marks a group inside a destination that is skipped for another reason, which a
+	// Unicode twin must not undo.
+	locked bool
 }
 
 type parser struct {
@@ -105,6 +114,8 @@ func (p *parser) run() error {
 			}
 			p.flush()
 			p.stack = append(p.stack, p.group)
+			p.group.locked = p.group.locked || (p.group.skipped && !p.group.upr)
+			p.group.upr = false
 			p.group.fresh = true
 		case '}':
 			p.pos++
@@ -139,12 +150,12 @@ func (p *parser) byteText(c byte) {
 
 		return
 	}
-	if c < 0x80 {
-		p.flush()
+	if c < 0x80 && len(p.pending) == 0 {
 		p.out.WriteByte(c)
 
 		return
 	}
+	// Behind a pending byte this can be the second byte of a double-byte character.
 	p.pending = append(p.pending, c)
 }
 
@@ -243,18 +254,19 @@ func (p *parser) symbol(c byte) {
 			p.codePageByte(byte(value))
 		}
 	case '\\', '{', '}':
-		p.character(c)
+		p.emit(string(rune(c)))
 	case '~':
-		p.write("\u00a0")
+		p.emit("\u00a0")
 	case '_':
-		p.write("-")
+		p.emit("-")
 	case '\r', '\n':
-		p.write("\n")
+		p.emit("\n")
 	}
 }
 
-// character writes a literal ASCII character, counting it against a \u fallback.
-func (p *parser) character(c byte) {
+// emit writes the text of a character that the document spells out, which also counts as one
+// of the fallback characters of a \u escape before it.
+func (p *parser) emit(s string) {
 	if p.group.skipped {
 		return
 	}
@@ -263,7 +275,7 @@ func (p *parser) character(c byte) {
 
 		return
 	}
-	p.write(string(rune(c)))
+	p.write(s)
 }
 
 // skippedDestinations are the groups whose content is not document text.
@@ -291,14 +303,18 @@ func (p *parser) word(word string, param int, hasParam bool) {
 
 	if fresh && skippedDestinations[word] {
 		p.group.skipped = true
+		p.group.upr = word == "upr"
 
 		return
 	}
 
 	switch word {
 	case "ud":
-		// The Unicode twin of an \upr group is the text to read.
-		p.group.skipped = false
+		// The Unicode twin of an \upr group is the text to read, unless an enclosing
+		// destination is skipped for good.
+		if !p.group.locked {
+			p.group.skipped = false
+		}
 	case "ansicpg":
 		if hasParam {
 			p.flush()
@@ -318,7 +334,7 @@ func (p *parser) word(word string, param int, hasParam bool) {
 		}
 	default:
 		if s, ok := specialCharacters[word]; ok {
-			p.write(s)
+			p.emit(s)
 		}
 	}
 }

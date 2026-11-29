@@ -178,7 +178,13 @@ type odfWalker struct {
 	// it began, so that its paragraphs go to the notes and not to a cell around the footnote.
 	noteBases []int
 	started   bool
+	// expanded counts the spaces that text:s counts have produced so far.
+	expanded int
 }
+
+// maxExpandedSpaces bounds the spaces one document may gain from text:s counts, which a small
+// archive could otherwise ask to grow by gigabytes. Past it each element gives one space.
+const maxExpandedSpaces = 1 << 20
 
 type odfParagraph struct {
 	// level is the outline level of a heading, 0 for a paragraph.
@@ -301,7 +307,9 @@ func (w *odfWalker) start(t xml.StartElement) error {
 		if err != nil || count < 1 {
 			count = 1
 		}
-		p.text.WriteString(strings.Repeat(" ", min(count, 1000)))
+		n := min(count, 1000, max(maxExpandedSpaces-w.expanded, 1))
+		w.expanded += n
+		p.text.WriteString(strings.Repeat(" ", n))
 	case isODF(t.Name, odfText, "tab") && p != nil:
 		p.text.WriteByte('\t')
 	case isODF(t.Name, odfText, "line-break") && p != nil:

@@ -67,9 +67,7 @@ type wasmRuntime struct {
 	instance pdfium.Pdfium
 }
 
-func startWasm() (*wasmRuntime, error) {
-	ctx, cancel := context.WithCancel(context.Background())
-
+func startWasm(ctx context.Context, cancel context.CancelFunc) (*wasmRuntime, error) {
 	pool, err := webassembly.Init(webassembly.Config{
 		Context:  ctx,
 		MinIdle:  1,
