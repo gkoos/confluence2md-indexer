@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.4.1](https://github.com/gkoos/confluence2md-indexer/compare/v1.4.0...v1.4.1) (2026-11-29)
+
+
+### Bug Fixes
+
+* **pdf:** keep a deadline's interrupt from racing the calls into PDFium ([#79](https://github.com/gkoos/confluence2md-indexer/issues/79)) ([933a680](https://github.com/gkoos/confluence2md-indexer/commit/933a68091cdb351e7d01b01c18a9cec2b07d6958))
+
 ## [1.4.0](https://github.com/gkoos/confluence2md-indexer/compare/v1.3.0...v1.4.0) (2026-11-29)
 
 
