@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.4.0](https://github.com/gkoos/confluence2md-indexer/compare/v1.3.0...v1.4.0) (2026-11-29)
+
+
+### Features
+
+* index PDF, Word, OpenDocument, PowerPoint, Excel and RTF documents ([#77](https://github.com/gkoos/confluence2md-indexer/issues/77)) ([2cca3f7](https://github.com/gkoos/confluence2md-indexer/commit/2cca3f72700fdad82759be92c84dca18507e668f))
+
 ## [1.3.0](https://github.com/gkoos/confluence2md-indexer/compare/v1.2.0...v1.3.0) (2026-11-27)
 
 
