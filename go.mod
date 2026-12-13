@@ -4,11 +4,11 @@ go 1.26.11
 
 require (
 	github.com/glebarez/go-sqlite v1.23.0
-	github.com/klippa-app/go-pdfium v1.21.5
+	github.com/klippa-app/go-pdfium v1.21.6
 	github.com/spf13/viper v1.21.0
 	github.com/tetratelabs/wazero v1.12.0
 	go.yaml.in/yaml/v3 v3.0.6
-	golang.org/x/sys v0.49.0
+	golang.org/x/sys v0.51.0
 	golang.org/x/text v0.44.0
 )
 
