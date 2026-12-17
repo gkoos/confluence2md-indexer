@@ -81,7 +81,10 @@ func seedVectorBenchmark(b *testing.B, chunks, dim int) (*sql.DB, []float32) {
 	// The same statements UpsertDocumentWithChunks and UpsertEmbeddings run, minus the
 	// full-text table.
 	insertDocument := `INSERT INTO documents(id, ` + documentColumns + `, content_hash, metadata_hash, updated_at) VALUES(` + questionMarks(len(DocumentRecord{}.documentValues())+4) + `)`
-	const insertChunk = `INSERT INTO chunks(id, document_id, chunk_index, text, chunk_hash, updated_at) VALUES(?, ?, ?, ?, ?, ?)`
+	// SearchVector never reads sections; the one empty section per document only satisfies
+	// the chunks foreign key.
+	const insertSection = `INSERT INTO sections(document_id, section_index, text) VALUES(?, 0, '')`
+	const insertChunk = `INSERT INTO chunks(id, document_id, chunk_index, text, chunk_hash, section_index, updated_at) VALUES(?, ?, ?, ?, ?, 0, ?)`
 	const insertEmbedding = `INSERT INTO embeddings(chunk_id, name, dimension, vector, updated_at) VALUES(?, ?, ?, ?, ?)`
 
 	rng := rand.New(rand.NewPCG(0x5eed, 0xbeef))
@@ -119,6 +122,9 @@ func seedVectorBenchmark(b *testing.B, chunks, dim int) (*sql.DB, []float32) {
 		args = append(args, record.ContentHash, record.MetadataHash, benchTimestamp)
 		if _, err := tx.ExecContext(ctx, insertDocument, args...); err != nil {
 			b.Fatalf("insert document: %v", err)
+		}
+		if _, err := tx.ExecContext(ctx, insertSection, documentID); err != nil {
+			b.Fatalf("insert section: %v", err)
 		}
 
 		for index := range benchChunksPerDocument {

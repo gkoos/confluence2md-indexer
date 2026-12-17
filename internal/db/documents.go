@@ -34,61 +34,89 @@ func checkSections(sections []SectionRecord, chunks []ChunkRecord) error {
 
 // GetDocument returns a stored document with its content and sections.
 func GetDocument(ctx context.Context, database *sql.DB, documentID string) (DocumentRecord, error) {
-	doc, err := readDocument(ctx, database, documentID)
+	var doc DocumentRecord
+	err := inReadSnapshot(ctx, database, func(tx *sql.Tx) error {
+		var err error
+		if doc, err = readDocument(ctx, tx, documentID, true); err != nil {
+			return err
+		}
+		doc.Sections, err = readSections(ctx, tx, doc.ID)
+		return err
+	})
 	if err != nil {
 		return DocumentRecord{}, err
 	}
-
-	rows, err := database.QueryContext(ctx,
-		`SELECT section_index, breadcrumb, text FROM sections WHERE document_id = ? ORDER BY section_index`, doc.ID)
-	if err != nil {
-		return DocumentRecord{}, fmt.Errorf("query sections: %w", err)
-	}
-	defer func() { _ = rows.Close() }()
-
-	doc.Sections = []SectionRecord{}
-	for rows.Next() {
-		var section SectionRecord
-		if err := rows.Scan(&section.Index, &section.Breadcrumb, &section.Text); err != nil {
-			return DocumentRecord{}, fmt.Errorf("scan section: %w", err)
-		}
-		doc.Sections = append(doc.Sections, section)
-	}
-	if err := rows.Err(); err != nil {
-		return DocumentRecord{}, fmt.Errorf("iterate sections: %w", err)
-	}
-
 	return doc, nil
 }
 
 // GetSection returns one section of a stored document, and the document without its
 // content or other sections.
 func GetSection(ctx context.Context, database *sql.DB, documentID string, sectionIndex int) (DocumentRecord, SectionRecord, error) {
-	doc, err := readDocument(ctx, database, documentID)
+	var doc DocumentRecord
+	section := SectionRecord{Index: sectionIndex}
+	err := inReadSnapshot(ctx, database, func(tx *sql.Tx) error {
+		var err error
+		if doc, err = readDocument(ctx, tx, documentID, false); err != nil {
+			return err
+		}
+		err = tx.QueryRowContext(ctx,
+			`SELECT breadcrumb, text FROM sections WHERE document_id = ? AND section_index = ?`, doc.ID, sectionIndex,
+		).Scan(&section.Breadcrumb, &section.Text)
+		if errors.Is(err, sql.ErrNoRows) {
+			return fmt.Errorf("%w: %s has no section %d", ErrSectionNotFound, doc.ID, sectionIndex)
+		}
+		if err != nil {
+			return fmt.Errorf("query section: %w", err)
+		}
+		return nil
+	})
 	if err != nil {
 		return DocumentRecord{}, SectionRecord{}, err
 	}
-	doc.Content = ""
-
-	section := SectionRecord{Index: sectionIndex}
-	err = database.QueryRowContext(ctx,
-		`SELECT breadcrumb, text FROM sections WHERE document_id = ? AND section_index = ?`, doc.ID, sectionIndex,
-	).Scan(&section.Breadcrumb, &section.Text)
-	if errors.Is(err, sql.ErrNoRows) {
-		return DocumentRecord{}, SectionRecord{}, fmt.Errorf("%w: %s has no section %d", ErrSectionNotFound, doc.ID, sectionIndex)
-	}
-	if err != nil {
-		return DocumentRecord{}, SectionRecord{}, fmt.Errorf("query section: %w", err)
-	}
-
 	return doc, section, nil
 }
 
-// readDocument reads a document row with its content but without its sections.
-func readDocument(ctx context.Context, database *sql.DB, documentID string) (DocumentRecord, error) {
+// inReadSnapshot runs read in one read-only transaction, so an incremental index run,
+// which holds the same shared lock as readers, cannot commit between its queries.
+func inReadSnapshot(ctx context.Context, database *sql.DB, read func(*sql.Tx) error) error {
 	if database == nil {
-		return DocumentRecord{}, fmt.Errorf("database is nil")
+		return fmt.Errorf("database is nil")
 	}
+	// ReadOnly makes the driver issue a deferred BEGIN despite _txlock=immediate.
+	tx, err := database.BeginTx(ctx, &sql.TxOptions{ReadOnly: true})
+	if err != nil {
+		return fmt.Errorf("begin read tx: %w", err)
+	}
+	defer func() { _ = tx.Rollback() }()
+
+	return read(tx)
+}
+
+func readSections(ctx context.Context, tx *sql.Tx, documentID string) ([]SectionRecord, error) {
+	rows, err := tx.QueryContext(ctx,
+		`SELECT section_index, breadcrumb, text FROM sections WHERE document_id = ? ORDER BY section_index`, documentID)
+	if err != nil {
+		return nil, fmt.Errorf("query sections: %w", err)
+	}
+	defer func() { _ = rows.Close() }()
+
+	sections := []SectionRecord{}
+	for rows.Next() {
+		var section SectionRecord
+		if err := rows.Scan(&section.Index, &section.Breadcrumb, &section.Text); err != nil {
+			return nil, fmt.Errorf("scan section: %w", err)
+		}
+		sections = append(sections, section)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("iterate sections: %w", err)
+	}
+	return sections, nil
+}
+
+// readDocument reads a document row without its sections, and without its content unless
+// withContent is set.
+func readDocument(ctx context.Context, tx *sql.Tx, documentID string, withContent bool) (DocumentRecord, error) {
 	documentID = strings.TrimSpace(documentID)
 	if documentID == "" {
 		return DocumentRecord{}, fmt.Errorf("document id is empty")
@@ -96,14 +124,19 @@ func readDocument(ctx context.Context, database *sql.DB, documentID string) (Doc
 
 	doc := DocumentRecord{ID: documentID}
 	var isSeed int
-	err := database.QueryRowContext(ctx,
-		`SELECT `+documentColumns+`, content_hash, content FROM documents WHERE id = ?`, documentID,
-	).Scan(
+	columns := documentColumns + `, content_hash`
+	dest := []any{
 		&doc.PageID, &doc.Title, &doc.LocalPath, &doc.SpaceKey, &doc.SourceURL, &doc.CanonicalURL, &doc.Host,
 		&doc.LastModifiedAt, &doc.CreatedAt, &doc.CrawledAt, &doc.Version, &doc.Depth, &doc.ParentID,
 		&doc.CreatedByName, &doc.ModifiedByName, &isSeed, &doc.LinkIn, &doc.LinkOut, &doc.Attachments,
-		&doc.Comments, &doc.SourceID, &doc.SourceType, &doc.ContentHash, &doc.Content,
-	)
+		&doc.Comments, &doc.SourceID, &doc.SourceType, &doc.ContentHash,
+	}
+	if withContent {
+		columns += `, content`
+		dest = append(dest, &doc.Content)
+	}
+
+	err := tx.QueryRowContext(ctx, `SELECT `+columns+` FROM documents WHERE id = ?`, documentID).Scan(dest...)
 	if errors.Is(err, sql.ErrNoRows) {
 		return DocumentRecord{}, fmt.Errorf("%w: %s", ErrDocumentNotFound, documentID)
 	}

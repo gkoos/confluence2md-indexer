@@ -53,9 +53,63 @@ func TestUpsertStoresAndReadsContentAndSections(t *testing.T) {
 		t.Fatalf("document = %+v, want the stored content and sections", got)
 	}
 
-	_, section, err := GetSection(ctx, database, "1", 1)
+	sectionDoc, section, err := GetSection(ctx, database, "1", 1)
 	if err != nil || section.Text != "second part" || section.Breadcrumb != "Heading" {
 		t.Fatalf("section = %+v, err = %v", section, err)
+	}
+	if sectionDoc.Content != "" || sectionDoc.Title != "Page 1" {
+		t.Fatalf("section document = %+v, want its metadata without content", sectionDoc)
+	}
+}
+
+func TestSectionCascadeUsesTheChunkIndex(t *testing.T) {
+	database := newTestDatabase(t)
+
+	// The cascade from a deleted section looks chunks up by this key.
+	var id, parent, unused int
+	var detail string
+	err := database.QueryRow(`EXPLAIN QUERY PLAN SELECT 1 FROM chunks WHERE document_id = ? AND section_index = ?`, "1", 0).
+		Scan(&id, &parent, &unused, &detail)
+	if err != nil || !strings.Contains(detail, "idx_chunks_document_section") {
+		t.Fatalf("plan = %q, err = %v, want idx_chunks_document_section", detail, err)
+	}
+}
+
+func TestReadSnapshotIgnoresACommitBetweenItsQueries(t *testing.T) {
+	database := newTestDatabase(t)
+	ctx := context.Background()
+
+	doc, chunks := documentWithSections("1", "a", "old")
+	if _, _, err := UpsertDocumentWithChunks(ctx, database, doc, chunks, ""); err != nil {
+		t.Fatalf("insert: %v", err)
+	}
+
+	err := inReadSnapshot(ctx, database, func(tx *sql.Tx) error {
+		if _, err := readDocument(ctx, tx, "1", true); err != nil {
+			return err
+		}
+
+		newDoc, newChunks := documentWithSections("1", "a", "new one", "new two")
+		if _, _, err := UpsertDocumentWithChunks(ctx, database, newDoc, newChunks, ""); err != nil {
+			return err
+		}
+
+		sections, err := readSections(ctx, tx, "1")
+		if err != nil {
+			return err
+		}
+		if len(sections) != 1 || sections[0].Text != "old" {
+			t.Errorf("sections = %+v, want the revision the snapshot started on", sections)
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatalf("read snapshot: %v", err)
+	}
+
+	got, err := GetDocument(ctx, database, "1")
+	if err != nil || len(got.Sections) != 2 {
+		t.Fatalf("after the snapshot = %+v, err = %v, want the new revision", got, err)
 	}
 }
 

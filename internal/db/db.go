@@ -125,6 +125,7 @@ CREATE INDEX IF NOT EXISTS idx_documents_depth ON documents(depth);
 CREATE INDEX IF NOT EXISTS idx_documents_is_seed ON documents(is_seed);
 CREATE INDEX IF NOT EXISTS idx_documents_created_by_name ON documents(created_by_name COLLATE NOCASE);
 CREATE INDEX IF NOT EXISTS idx_documents_modified_by_name ON documents(modified_by_name COLLATE NOCASE);
+CREATE INDEX IF NOT EXISTS idx_chunks_document_section ON chunks(document_id, section_index);
 `
 
 // candidateColumns is the projection both search paths scan into a Candidate. It is
