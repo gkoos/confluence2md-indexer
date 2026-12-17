@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gkoos/confluence2md-indexer/internal/config"
+	"github.com/gkoos/eris/internal/config"
 )
 
 func TestResolveSourceWeightsMergesTheFlagOverTheConfig(t *testing.T) {

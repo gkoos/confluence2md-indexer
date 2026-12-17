@@ -1,6 +1,6 @@
 # Embedding Providers
 
-How `confluence2md-indexer` turns text into vectors, which providers it supports, and how to configure them.
+How `eris` turns text into vectors, which providers it supports, and how to configure them.
 
 For command mechanics, see [query-examples.md](query-examples.md) and [operations.md](operations.md).
 
@@ -38,7 +38,7 @@ Each provider reports a retrieval capability:
 
 - `semantic` - a trained model, so similarity reflects meaning (`openai`, `openai-compatible`).
 - `lexical` - term overlap only (`bow-local`). Useful and fully offline, but it cannot match synonyms.
-- `none` - embeddings are disabled (`--skip-embeddings` or `CONFLUENCE2MD_EMBEDDING_SKIP=1`).
+- `none` - embeddings are disabled (`--skip-embeddings` or `ERIS_EMBEDDING_SKIP=1`).
 
 `stats` reports the capability of the vectors stored in an index, which tells you what kind of similarity the vector channel actually measures.
 
@@ -47,9 +47,9 @@ Each provider reports a retrieval capability:
 Provider configuration is resolved once, in this order:
 
 1. flags (`--embedding-*`), then
-2. environment variables (`CONFLUENCE2MD_EMBEDDING_*`), then
+2. environment variables (`ERIS_EMBEDDING_*`), then
 3. the optional `embedding` section of the configuration file (`config.yaml` in the working directory, or a
-   file named by `--config` / `CONFLUENCE2MD_CONFIG`), then
+   file named by `--config` / `ERIS_CONFIG`), then
 4. built-in defaults (`bow-local` at 256 dimensions).
 
 Presence decides, not emptiness: a flag that was passed wins even when it sets an empty value, and an
@@ -75,8 +75,8 @@ This exists because comparing vectors from different spaces yields zero similari
 With no configuration at all, indexing embeds locally using a token-level hashing trick: tokens are lowercased, stopwords and single characters are dropped, remaining tokens are hashed into a fixed number of buckets with signed weights, and the vector is L2-normalized. Over-long runs (CJK text, long identifiers) are split into 3-grams.
 
 ```sh
-confluence2md-indexer index ./output
-confluence2md-indexer query --db ./output/confluence2md-index.db --q "how to rotate secrets"
+eris index ./output
+eris query --db ./output/eris.db --q "how to rotate secrets"
 ```
 
 Properties:
@@ -91,11 +91,11 @@ Properties:
 
 ```sh
 export OPENAI_API_KEY=sk-...
-confluence2md-indexer index ./output --embedding openai
+eris index ./output --embedding openai
 
 # larger model, or a shortened vector
-confluence2md-indexer index ./output --embedding openai --embedding-model text-embedding-3-large
-confluence2md-indexer index ./output --embedding openai --embedding-dim 1024
+eris index ./output --embedding openai --embedding-model text-embedding-3-large
+eris index ./output --embedding openai --embedding-dim 1024
 ```
 
 - Default model is `text-embedding-3-small` (1536 dimensions).
@@ -108,7 +108,7 @@ confluence2md-indexer index ./output --embedding openai --embedding-dim 1024
 `openai-compatible` covers any endpoint with OpenAI's request and response shape. It requires a base URL, a model and a dimension, because nothing can be assumed about a third-party endpoint:
 
 ```sh
-confluence2md-indexer index ./output \
+eris index ./output \
   --embedding openai-compatible \
   --embedding-base-url https://api.siliconflow.cn/v1 \
   --embedding-model BAAI/bge-m3 \
@@ -133,7 +133,7 @@ Ollama, LM Studio, llama.cpp server, vLLM and LocalAI need no API key, and no au
 ollama serve
 ollama pull bge-m3
 
-confluence2md-indexer index ./output \
+eris index ./output \
   --embedding openai-compatible \
   --embedding-base-url http://127.0.0.1:11434/v1 \
   --embedding-model bge-m3 \
@@ -147,7 +147,7 @@ LM Studio is the same with `http://127.0.0.1:1234/v1`.
 Azure needs a deployment-scoped URL, a raw key in the `api-key` header, and an API version query parameter:
 
 ```sh
-confluence2md-indexer index ./output \
+eris index ./output \
   --embedding openai-compatible \
   --embedding-base-url https://<resource>.openai.azure.com/openai/deployments/<deployment> \
   --embedding-model text-embedding-3-small \
@@ -176,7 +176,7 @@ A short chunk can lose the page it came from before it reaches the model. Indexi
 prepend a header built from the page metadata, for the document text only:
 
 ```sh
-confluence2md-indexer index ./output --embedding-context title,space,section
+eris index ./output --embedding-context title,space,section
 ```
 
 ```text
@@ -211,7 +211,7 @@ A server with a different wire shape needs its own adapter. HF text-embeddings-i
 
 ## Flag and environment reference
 
-Every flag has an environment variable twin, `CONFLUENCE2MD_EMBEDDING_<NAME>`, and flags win over the environment. The configuration file (when present) writes the same settings as `embedding.<name>`, so `--embedding-base-url` is `CONFLUENCE2MD_EMBEDDING_BASE_URL` is `embedding.base_url`.
+Every flag has an environment variable twin, `ERIS_EMBEDDING_<NAME>`, and flags win over the environment. The configuration file (when present) writes the same settings as `embedding.<name>`, so `--embedding-base-url` is `ERIS_EMBEDDING_BASE_URL` is `embedding.base_url`.
 
 | flag | env suffix | meaning |
 | --- | --- | --- |
@@ -234,7 +234,7 @@ Every flag has an environment variable twin, `CONFLUENCE2MD_EMBEDDING_<NAME>`, a
 | `--skip-embeddings` (index only) | `SKIP` | store no vectors at all |
 | `--lexical-only` (query only) | - | force `--mode lexical` |
 
-Malformed values are reported rather than ignored: `CONFLUENCE2MD_EMBEDDING_DIM=wide` fails with `must be an integer`.
+Malformed values are reported rather than ignored: `ERIS_EMBEDDING_DIM=wide` fails with `must be an integer`.
 
 A credential has no flag, deliberately, because a key on the command line would land in shell history. Name a
 variable with `--embedding-api-key-env` / `embedding.api_key_env`, or store the literal key as
@@ -243,10 +243,10 @@ variable with `--embedding-api-key-env` / `embedding.api_key_env`, or store the 
 Setting the environment once is the most reliable way to keep index and query aligned:
 
 ```sh
-export CONFLUENCE2MD_EMBEDDING_PROVIDER=openai-compatible
-export CONFLUENCE2MD_EMBEDDING_BASE_URL=http://127.0.0.1:11434/v1
-export CONFLUENCE2MD_EMBEDDING_MODEL=bge-m3
-export CONFLUENCE2MD_EMBEDDING_DIM=1024
+export ERIS_EMBEDDING_PROVIDER=openai-compatible
+export ERIS_EMBEDDING_BASE_URL=http://127.0.0.1:11434/v1
+export ERIS_EMBEDDING_MODEL=bge-m3
+export ERIS_EMBEDDING_DIM=1024
 ```
 
 ## Choosing a provider
@@ -264,8 +264,8 @@ export CONFLUENCE2MD_EMBEDDING_DIM=1024
 Re-run indexing with the new settings. No `--rebuild` is needed: a document is skipped only when both its content and the stored identity match, so a provider change re-embeds the corpus and the previous identity's vectors are removed.
 
 ```sh
-confluence2md-indexer index ./output --embedding openai
-confluence2md-indexer index ./output            # back to the offline default, re-embedded
+eris index ./output --embedding openai
+eris index ./output            # back to the offline default, re-embedded
 ```
 
 `--rebuild` is only needed to start from an empty database, for example for an index written by an older build whose schema predates identity tracking.
@@ -273,8 +273,8 @@ confluence2md-indexer index ./output            # back to the offline default, r
 Check what an index actually holds:
 
 ```sh
-confluence2md-indexer stats --db ./output/confluence2md-index.db
-confluence2md-indexer stats --db ./output/confluence2md-index.db --json
+eris stats --db ./output/eris.db
+eris stats --db ./output/eris.db --json
 ```
 
 `stats` reports `embeddings`, `vector ready`, `embedding identity` and `vector capability`, plus per-identity counts in JSON.

@@ -9,7 +9,7 @@ import (
 )
 
 // EnvPrefix namespaces every embedding environment variable.
-const EnvPrefix = "CONFLUENCE2MD_EMBEDDING_"
+const EnvPrefix = "ERIS_EMBEDDING_"
 
 // Built-in provider identifiers.
 const (
@@ -246,7 +246,7 @@ func (opts Options) withDefaults() (Options, bool, error) {
 	return opts, providerFromEnv, nil
 }
 
-// readEnvOptions parses CONFLUENCE2MD_EMBEDDING_* variables and reports which of
+// readEnvOptions parses ERIS_EMBEDDING_* variables and reports which of
 // them supplied a value, so the environment can be merged as a configuration
 // layer. Malformed numeric or duration values are reported instead of silently
 // ignored, because a typo in DIM would otherwise index a corpus with an

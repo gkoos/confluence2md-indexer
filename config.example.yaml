@@ -1,4 +1,4 @@
-# confluence2md-indexer configuration file.
+# eris configuration file.
 #
 # Copy this file to config.yaml and edit it. config.yaml is git-ignored so a
 # credential never lands in the repository; keep this example free of secrets.
@@ -10,8 +10,8 @@
 # sets an empty value also clears a value that this file supplies, for example
 # --embedding-document-prefix "".
 #
-# Embedding keys mirror the --embedding-* flags and the CONFLUENCE2MD_EMBEDDING_*
-# variables, so embedding.dimension is also CONFLUENCE2MD_EMBEDDING_DIM.
+# Embedding keys mirror the --embedding-* flags and the ERIS_EMBEDDING_*
+# variables, so embedding.dimension is also ERIS_EMBEDDING_DIM.
 #
 # The values below are the defaults: a copied file behaves exactly like no file at
 # all. Uncomment the OpenAI-compatible example near base_url to switch providers.

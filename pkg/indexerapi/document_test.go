@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/gkoos/confluence2md-indexer/internal/db"
+	"github.com/gkoos/eris/internal/db"
 )
 
 func seedDocumentIndex(t *testing.T) string {

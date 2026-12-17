@@ -6,8 +6,8 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/gkoos/confluence2md-indexer/internal/indexer"
-	"github.com/gkoos/confluence2md-indexer/internal/query"
+	"github.com/gkoos/eris/internal/indexer"
+	"github.com/gkoos/eris/internal/query"
 )
 
 // TestFilesSourceThatBecomesUnindexableKeepsItsStoredDocuments covers a folder whose files

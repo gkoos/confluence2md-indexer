@@ -4,7 +4,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/gkoos/confluence2md-indexer/internal/indexer"
+	"github.com/gkoos/eris/internal/indexer"
 )
 
 // combineCrawls folds the crawl each source reported into the single snapshot an index

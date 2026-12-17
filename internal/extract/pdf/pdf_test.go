@@ -12,8 +12,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gkoos/confluence2md-indexer/internal/extract"
-	"github.com/gkoos/confluence2md-indexer/internal/extract/pdf/pdftest"
+	"github.com/gkoos/eris/internal/extract"
+	"github.com/gkoos/eris/internal/extract/pdf/pdftest"
 )
 
 // shared is the extractor most tests use, so the runtime starts once for them.

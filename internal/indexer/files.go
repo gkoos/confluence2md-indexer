@@ -15,7 +15,7 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/gkoos/confluence2md-indexer/internal/extract"
+	"github.com/gkoos/eris/internal/extract"
 )
 
 // maxFileSize is the largest text file a files source indexes. A text file this size is almost

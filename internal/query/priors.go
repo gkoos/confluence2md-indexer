@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/gkoos/confluence2md-indexer/internal/db"
+	"github.com/gkoos/eris/internal/db"
 )
 
 // Prior identifies one metadata ranking signal. Prior values are normalised to

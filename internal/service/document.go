@@ -3,7 +3,7 @@ package service
 import (
 	"context"
 
-	"github.com/gkoos/confluence2md-indexer/pkg/indexerapi"
+	"github.com/gkoos/eris/pkg/indexerapi"
 )
 
 type (

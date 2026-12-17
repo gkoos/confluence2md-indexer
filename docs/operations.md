@@ -10,19 +10,19 @@ For command output field definitions, see [output-reference.md](output-reference
 2. Run incremental indexing:
 
 ```sh
-confluence2md-indexer index ./output
+eris index ./output
 ```
 
 3. Execute retrieval queries:
 
 ```sh
-confluence2md-indexer query --db ./output/confluence2md-index.db --q "search terms"
+eris query --db ./output/eris.db --q "search terms"
 ```
 
 4. Inspect index health:
 
 ```sh
-confluence2md-indexer stats --db ./output/confluence2md-index.db
+eris stats --db ./output/eris.db
 ```
 
 ## Rebuild Strategy
@@ -49,7 +49,7 @@ In rebuild mode the DB file is recreated before indexing, so all pages, chunks a
 embeddings are written from scratch. This is destructive to the DB file at that path.
 
 ```sh
-confluence2md-indexer index ./output --rebuild
+eris index ./output --rebuild
 ```
 
 ## Index Freshness and Coverage
@@ -58,7 +58,7 @@ confluence2md-indexer index ./output --rebuild
 guessing:
 
 ```sh
-confluence2md-indexer stats --db ./confluence2md-index.db
+eris stats --db ./eris.db
 ```
 
 ```text
@@ -73,15 +73,15 @@ corpus: mode=updates pages=3 seeds=1 indexed 2026-09-20T19:04:13Z crawl complete
 
   ```sh
   # index into an explicit database, then check that same database
-  confluence2md-indexer index ./output --db ./state/confluence2md-index.db --fail-if-stale
-  confluence2md-indexer stats --db ./state/confluence2md-index.db --fail-if-stale
+  eris index ./output --db ./state/eris.db --fail-if-stale
+  eris stats --db ./state/eris.db --fail-if-stale
   ```
 
   The command exits 2 and prints a message naming both timestamps when the stored crawl
   completed after the index run started, for example:
 
   ```text
-  stats: index is stale: the crawl completed at 2999-01-01T00:00:00Z, after the index run started at 2026-09-20T19:04:13.5Z; re-index it with: confluence2md-indexer index <folder> --db ./state/confluence2md-index.db
+  stats: index is stale: the crawl completed at 2999-01-01T00:00:00Z, after the index run started at 2026-09-20T19:04:13.5Z; re-index it with: eris index <folder> --db ./state/eris.db
   ```
 
   The hint always names `--db`, because the default database lives inside the indexed
@@ -107,9 +107,9 @@ corpus: mode=updates pages=3 seeds=1 indexed 2026-09-20T19:04:13Z crawl complete
 Prefer `--json` for scripts and pipelines:
 
 ```sh
-confluence2md-indexer index ./output --json
-confluence2md-indexer query --db ./output/confluence2md-index.db --q "topic" --json
-confluence2md-indexer stats --db ./output/confluence2md-index.db --json
+eris index ./output --json
+eris query --db ./output/eris.db --q "topic" --json
+eris stats --db ./output/eris.db --json
 ```
 
 ## Quality Checks
@@ -170,7 +170,7 @@ The index was built with different embedding settings than the query is using. V
 
 Actions:
 
-- pass the same `--embedding*` flags to `query` that you used for `index`, or set `CONFLUENCE2MD_EMBEDDING_*` once so both commands agree
+- pass the same `--embedding*` flags to `query` that you used for `index`, or set `ERIS_EMBEDDING_*` once so both commands agree
 - inspect the index with `stats` (`embedding identity`, `vector capability`)
 - re-index with the settings you want, then query with those same settings
 - use `--lexical-only` when only term matching is needed
@@ -199,7 +199,7 @@ Actions:
 Notes:
 
 - `index` default DB path is created under the input folder
-- `query` and `stats` default to `./confluence2md-index.db` in current directory
+- `query` and `stats` default to `./eris.db` in current directory
 - `db.path` in `config.yaml` replaces those defaults whenever `--db` is not passed
 
 Recommendation:
@@ -211,7 +211,7 @@ Recommendation:
 
 `db` and `embedding` settings can be written once in an optional YAML file instead of on every command line.
 Copy `config.example.yaml` to `config.yaml` in the directory you run from, pass `--config <file>`, or name a
-file with `CONFLUENCE2MD_CONFIG`. `config.yaml` is git-ignored, so it may hold a credential; the example is
+file with `ERIS_CONFIG`. `config.yaml` is git-ignored, so it may hold a credential; the example is
 committed and must stay free of one.
 
 Release builds resolve a setting once, in this order:
@@ -306,16 +306,16 @@ lexical and the vector channel before ranking:
 
 ```sh
 # everything a person wrote or last touched, oldest first in the output
-confluence2md-indexer query --db ./confluence2md-index.db --q "release checklist" --author "Ada Lovelace"
+eris query --db ./eris.db --q "release checklist" --author "Ada Lovelace"
 
 # the seed pages themselves, which are the entry points of a crawl
-confluence2md-indexer query --db ./confluence2md-index.db --q "onboarding" --seed-only
+eris query --db ./eris.db --q "onboarding" --seed-only
 
 # pages inside the wiki hierarchy, excluding the seed level
-confluence2md-indexer query --db ./confluence2md-index.db --q "rollback" --depth-min 1 --depth-max 3
+eris query --db ./eris.db --q "rollback" --depth-min 1 --depth-max 3
 
 # documentation that carries an attachment, changed in the last 90 days
-confluence2md-indexer query --db ./confluence2md-index.db --q "design" --has-attachments --updated-since 90d
+eris query --db ./eris.db --q "design" --has-attachments --updated-since 90d
 ```
 
 Notes:
@@ -329,7 +329,7 @@ Notes:
 - An index built by an earlier version is refused until it is rebuilt once:
 
   ```sh
-  confluence2md-indexer index ./output --rebuild
+  eris index ./output --rebuild
   ```
 
 - A re-crawl that changes metadata but not text is refreshed without re-embedding
@@ -338,7 +338,7 @@ Notes:
 Ranking can also be nudged by metadata, off by default:
 
 ```sh
-confluence2md-indexer query --db ./confluence2md-index.db --q "rotate secrets" --priors recency,authority --explain
+eris query --db ./eris.db --q "rotate secrets" --priors recency,authority --explain
 ```
 
 `--priors` takes `recency`, `authority`, `seed`, `depth` and `richness`;
@@ -356,7 +356,7 @@ The full key and behaviour reference is in [metadata.md](metadata.md).
   are skipped by modification time; run `index --rebuild` once after upgrading to apply it
 - the first PDF read in a process starts the WebAssembly runtime (a few seconds on the first run
   of a machine, then a fraction of a second from the cache in the user cache folder under
-  `confluence2md-indexer/wasm`; an unwritable cache folder falls back to memory)
+  `eris/wasm`; an unwritable cache folder falls back to memory)
 
 - CI enforces minimum coverage via `task coverage:check`
 - release pipeline builds reproducible binaries across supported targets

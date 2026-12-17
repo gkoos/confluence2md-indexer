@@ -1,15 +1,17 @@
-# `confluence2md-indexer` - Local Hybrid Search for `confluence2md` Exports
+# `eris` - Local Hybrid Search for Folders, Documents and `confluence2md` Exports
 
-[![CI](https://github.com/gkoos/confluence2md-indexer/actions/workflows/ci.yml/badge.svg)](https://github.com/gkoos/confluence2md-indexer/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/github/v/release/gkoos/confluence2md-indexer)](https://github.com/gkoos/confluence2md-indexer/releases)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://github.com/gkoos/confluence2md-indexer/blob/main/LICENSE)
-[![Go Version](https://img.shields.io/github/go-mod/go-version/gkoos/confluence2md-indexer)](https://github.com/gkoos/confluence2md-indexer/blob/main/go.mod)
+> **Formerly known as `confluence2md-indexer`.** The project was renamed to **Eris** in v1.6.0 — the command is now `eris` and the repository is [gkoos/eris](https://github.com/gkoos/eris).
 
-Build a local SQLite index from [confluence2md](https://github.com/gkoos/confluence2md) output and run fast lexical, vector, and hybrid retrieval from the command line.
+[![CI](https://github.com/gkoos/eris/actions/workflows/ci.yml/badge.svg)](https://github.com/gkoos/eris/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/gkoos/eris)](https://github.com/gkoos/eris/releases)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://github.com/gkoos/eris/blob/main/LICENSE)
+[![Go Version](https://img.shields.io/github/go-mod/go-version/gkoos/eris)](https://github.com/gkoos/eris/blob/main/go.mod)
 
-## Part of the `confluence2md` Platform
+Build a local SQLite index from [confluence2md](https://github.com/gkoos/confluence2md) exports, plain folders of Markdown and text files, and PDF, Word, OpenDocument, PowerPoint, Excel and RTF documents, then run fast lexical, vector and hybrid retrieval from the command line.
 
-`confluence2md-indexer` is the second step in a three-tool local Confluence knowledge pipeline. Feed it the output of [`confluence2md`](https://github.com/gkoos/confluence2md), then connect [`confluence2md-mcp`](https://github.com/gkoos/confluence2md-mcp) to query the index from any AI client. See [docs/platform.md](docs/platform.md) for the full architecture.
+## Part of the Eris Platform
+
+`eris` is the indexing and retrieval step of a local-first knowledge pipeline: feed it the output of [`confluence2md`](https://github.com/gkoos/confluence2md) or any folder of Markdown, text or supported documents, then connect [`eris-mcp`](https://github.com/gkoos/eris-mcp) to query the index from any AI client. See [docs/platform.md](docs/platform.md) for the full architecture.
 
 Use it to:
 
@@ -42,10 +44,10 @@ What you get:
 
 ## Download
 
-Pre-built binaries are available on the [Releases](https://github.com/gkoos/confluence2md-indexer/releases) page.
+Pre-built binaries are available on the [Releases](https://github.com/gkoos/eris/releases) page.
 
 1. Download the archive for your platform.
-2. Extract the binary (`confluence2md-indexer` or `confluence2md-indexer.exe`).
+2. Extract the binary (`eris` or `eris.exe`).
 3. Run from your chosen working directory.
 
 ## How To Use
@@ -67,27 +69,27 @@ task build
 Index a corpus:
 
 ```sh
-confluence2md-indexer index ./output
+eris index ./output
 ```
 
 Run a hybrid query:
 
 ```sh
-confluence2md-indexer query --db ./output/confluence2md-index.db --q "how to rotate secrets" --mode hybrid
+eris query --db ./output/eris.db --q "how to rotate secrets" --mode hybrid
 ```
 
 Inspect index stats:
 
 ```sh
-confluence2md-indexer stats --db ./output/confluence2md-index.db --json
+eris stats --db ./output/eris.db --json
 ```
 
 ### CLI Usage
 
 ```text
-confluence2md-indexer index [folder] [--db path] [--config file] [--rebuild] [--json] [--skip-embeddings]
+eris index [folder] [--db path] [--config file] [--rebuild] [--json] [--skip-embeddings]
   [--fail-if-stale] [--source id=folder ...] [--progress]
-confluence2md-indexer query --q text
+eris query --q text
   [--db path] [--config file]
   [--mode hybrid|lexical|vector]
   [--fusion weighted|rrf] [--alpha 0..1] [--rrf-k N]
@@ -108,9 +110,9 @@ confluence2md-indexer query --q text
   [--embedding-batch-size N]
   [--embedding-timeout dur] [--embedding-max-retries N]
   [--embedding-auth-header name] [--embedding-auth-scheme scheme] [--embedding-path path]
-confluence2md-indexer stats [--db path] [--config file] [--json] [--fail-if-stale]
-confluence2md-indexer document --id documentId [--section N] [--db path] [--config file] [--json]
-confluence2md-indexer --version
+eris stats [--db path] [--config file] [--json] [--fail-if-stale]
+eris document --id documentId [--section N] [--db path] [--config file] [--json]
+eris --version
 ```
 
 `document` prints a stored document's full text, as it was before chunking, and its
@@ -129,8 +131,8 @@ switching it re-embeds the corpus.
 CI job wants after a crawl:
 
 ```sh
-confluence2md-indexer index ./output --db ./state/confluence2md-index.db --fail-if-stale
-confluence2md-indexer stats --db ./state/confluence2md-index.db --fail-if-stale
+eris index ./output --db ./state/eris.db --fail-if-stale
+eris stats --db ./state/eris.db --fail-if-stale
 ```
 
 It exits 2 and names both timestamps when the crawl completed after the index run started;
@@ -171,8 +173,8 @@ repository.
 
 ```sh
 cp config.example.yaml config.yaml
-confluence2md-indexer index ./output                        # reads ./config.yaml
-confluence2md-indexer index ./output --config ~/c2md.yaml   # or a file of your choosing
+eris index ./output                        # reads ./config.yaml
+eris index ./output --config ~/eris.yaml   # or a file of your choosing
 ```
 
 ```yaml
@@ -192,8 +194,8 @@ the file supplies.
 
 | setting | flag | environment | file key |
 | --- | --- | --- | --- |
-| provider id | `--embedding` | `CONFLUENCE2MD_EMBEDDING_PROVIDER` | `embedding.provider` |
-| base URL | `--embedding-base-url` | `CONFLUENCE2MD_EMBEDDING_BASE_URL` | `embedding.base_url` |
+| provider id | `--embedding` | `ERIS_EMBEDDING_PROVIDER` | `embedding.provider` |
+| base URL | `--embedding-base-url` | `ERIS_EMBEDDING_BASE_URL` | `embedding.base_url` |
 | index location | `--db` | - | `db.path` |
 
 - Without a file the tool behaves exactly as before: flags, environment variables and built-in defaults.
@@ -201,7 +203,7 @@ the file supplies.
   exist is, because it names a file on purpose.
 - Unknown keys are rejected, so a typo never silently falls back to a default.
 - `embedding.source` in index output reports the layer that decided: `flag`, `env`, `config` or `default`.
-- `CONFLUENCE2MD_CONFIG=/etc/c2md/config.yaml` moves the file out of the working directory; `--config` still
+- `ERIS_CONFIG=/etc/eris/config.yaml` moves the file out of the working directory; `--config` still
   wins over both.
 
 The complete key reference, the credential rules and the list-versus-comma caveats are in
@@ -215,11 +217,11 @@ You can import and call the query and stats paths directly without spawning the 
 import (
 	"context"
 
-	"github.com/gkoos/confluence2md-indexer/pkg/indexerapi"
-	"github.com/gkoos/confluence2md-indexer/internal/db"
+	"github.com/gkoos/eris/pkg/indexerapi"
+	"github.com/gkoos/eris/internal/db"
 )
 
-resp, err := indexerapi.Query(context.Background(), "./output/confluence2md-index.db", indexerapi.QueryRequest{
+resp, err := indexerapi.Query(context.Background(), "./output/eris.db", indexerapi.QueryRequest{
 	Text:       "how to rotate secrets",
 	Mode:       "hybrid",   // hybrid | lexical | vector
 	Fusion:     "weighted", // weighted | rrf
@@ -254,7 +256,7 @@ _ = resp.Facets  // per-dimension document counts; nil unless Facets was set
 freshness, coverage and schema state before searching:
 
 ```go
-stats, err := indexerapi.Stats(context.Background(), "./output/confluence2md-index.db")
+stats, err := indexerapi.Stats(context.Background(), "./output/eris.db")
 if err != nil {
 	// a schema mismatch, or a file that holds no index, reads exactly like the CLI error
 }
@@ -274,11 +276,11 @@ unchanged.
 ones, under the same shared lock and schema check as `Stats`:
 
 ```go
-spaces, err := indexerapi.Spaces(context.Background(), "./output/confluence2md-index.db")
+spaces, err := indexerapi.Spaces(context.Background(), "./output/eris.db")
 ```
 
 `indexerapi.LoadSettings` reads the same `config.yaml` the CLI reads (the given path, else
-`CONFLUENCE2MD_CONFIG`, else `config.yaml` in the working directory; no file is fine), so an
+`ERIS_CONFIG`, else `config.yaml` in the working directory; no file is fine), so an
 embedding application gets the configured database, retrieval defaults and embedding setup
 without re-implementing the precedence rules:
 
@@ -296,7 +298,7 @@ resp, err := indexerapi.Query(ctx, settings.DBPath(), req) // DBPath is "" when 
 ```
 
 `QueryDefaults` carries mode, fusion, alpha, top-k, candidate-k, expand, priors and source
-weights. `ResolveEmbedding` applies explicit values, then `CONFLUENCE2MD_EMBEDDING_*`
+weights. `ResolveEmbedding` applies explicit values, then `ERIS_EMBEDDING_*`
 variables, then the file's `embedding` section, then built-in defaults, exactly as the
 command line does.
 
@@ -306,12 +308,12 @@ command line does.
 import (
 	"context"
 
-	"github.com/gkoos/confluence2md-indexer/internal/db"
-	"github.com/gkoos/confluence2md-indexer/internal/embedding"
-	"github.com/gkoos/confluence2md-indexer/internal/query"
+	"github.com/gkoos/eris/internal/db"
+	"github.com/gkoos/eris/internal/embedding"
+	"github.com/gkoos/eris/internal/query"
 )
 
-database, err := db.Open("./output/confluence2md-index.db")
+database, err := db.Open("./output/eris.db")
 if err != nil {
 	// handle error
 }
@@ -346,7 +348,7 @@ A folder of Markdown and text files with no `metadata.json` is read as a `files`
 An index can be built from several folders of crawler output. Give each a source id:
 
 ```sh
-confluence2md-indexer index --source engineering=./exports/eng --source support=./exports/support --db ./team.db
+eris index --source engineering=./exports/eng --source support=./exports/support --db ./team.db
 ```
 
 or list them under `sources:` in the configuration file (see `config.example.yaml`). A folder argument or `--source` flags replace the configured list for that run, and the two cannot be combined.
@@ -363,7 +365,7 @@ or list them under `sources:` in the configuration file (see `config.example.yam
 A source can also be an ordinary folder of notes. The type is detected: a folder with a `metadata.json` is crawler output (`confluence`), and any other folder is `files`. Name it explicitly with `--source notes:files=./my-notes` or `type: files` in the configuration file.
 
 ```sh
-confluence2md-indexer index --source wiki=./exports/wiki --source notes=./my-notes --db ./all.db
+eris index --source wiki=./exports/wiki --source notes=./my-notes --db ./all.db
 ```
 
 - It indexes `.md`, `.markdown` and `.txt` files, and the document formats listed under [Documents](#documents) below, found recursively, in any case. Everything else is left alone, so binaries, databases and configuration files are never indexed.
@@ -395,7 +397,7 @@ A `files` source also reads office documents. The text is extracted and indexed 
 - Largest file: 100 MB for PDF, 50 MB for the other document formats, 8 MiB for text.
 - Word and OpenDocument text skip tracked deletions, comments, and generated tables of contents; footnotes are indexed under a `Footnotes` heading. PowerPoint skips footers, dates and slide numbers. Excel reads shared and inline strings, numbers, booleans and dates (as ISO dates), and skips hidden sheets; formulas are not evaluated, the stored result is read.
 - A file is re-read only when its modification time changed. A new version of the indexer that reads a format better does not re-read files on its own: run `index --rebuild` once after upgrading.
-- The PDF reader is PDFium compiled to WebAssembly, run inside the binary, so no system library is needed and the binary stays static. It starts only when the first PDF is read, and the first start compiles it, which takes a few seconds; the result is cached in the user cache folder (`confluence2md-indexer/wasm`) and later starts take a fraction of a second. Build with `-tags nopdf` to leave PDF support out; such a binary ignores `.pdf` files like any other file type.
+- The PDF reader is PDFium compiled to WebAssembly, run inside the binary, so no system library is needed and the binary stays static. It starts only when the first PDF is read, and the first start compiles it, which takes a few seconds; the result is cached in the user cache folder (`eris/wasm`) and later starts take a fraction of a second. Build with `-tags nopdf` to leave PDF support out; such a binary ignores `.pdf` files like any other file type.
 
 ### Indexing Flow
 
@@ -437,7 +439,7 @@ Embedding providers are pluggable and are selected explicitly or from the enviro
 - **`openai`**: the OpenAI embeddings API, selected with `--embedding openai` and `OPENAI_API_KEY` (default model `text-embedding-3-small`). Token costs apply.
 - **`openai-compatible`**: any endpoint speaking the OpenAI embeddings protocol, including Azure OpenAI, Ollama, LM Studio, llama.cpp server, vLLM and hosted providers such as SiliconFlow. Requires `--embedding-base-url`, `--embedding-model` and `--embedding-dim`.
 
-Providers are resolved from flags first, then `CONFLUENCE2MD_EMBEDDING_*` environment variables, then the optional `embedding` section of `config.yaml`, then the offline default; `OPENAI_API_KEY` no longer selects OpenAI on its own. `--embedding list` prints the registered providers.
+Providers are resolved from flags first, then `ERIS_EMBEDDING_*` environment variables, then the optional `embedding` section of `config.yaml`, then the offline default; `OPENAI_API_KEY` no longer selects OpenAI on its own. `--embedding list` prints the registered providers.
 
 Index and query must resolve to the same **identity**, because vectors from different models or dimensions are not comparable. A mismatch is reported with exit code 2 instead of returning empty results, and re-indexing with a different provider re-embeds the corpus automatically.
 

@@ -10,7 +10,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/gkoos/confluence2md-indexer/internal/extract"
+	"github.com/gkoos/eris/internal/extract"
 )
 
 const (

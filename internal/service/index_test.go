@@ -8,10 +8,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gkoos/confluence2md-indexer/internal/embedding"
-	"github.com/gkoos/confluence2md-indexer/internal/embedding/embeddingtest"
-	"github.com/gkoos/confluence2md-indexer/internal/indexer"
-	"github.com/gkoos/confluence2md-indexer/internal/query"
+	"github.com/gkoos/eris/internal/embedding"
+	"github.com/gkoos/eris/internal/embedding/embeddingtest"
+	"github.com/gkoos/eris/internal/indexer"
+	"github.com/gkoos/eris/internal/query"
 )
 
 func TestIndexAndStatsHappyPath(t *testing.T) {
@@ -35,7 +35,7 @@ func TestIndexAndStatsHappyPath(t *testing.T) {
 		t.Fatalf("write markdown: %v", err)
 	}
 
-	dbPath := filepath.Join(dir, "confluence2md-index.db")
+	dbPath := filepath.Join(dir, "eris.db")
 	idxResp, err := Index(context.Background(), IndexRequest{Sources: indexer.SingleSource(dir), DBPath: dbPath, Rebuild: false})
 	if err != nil {
 		t.Fatalf("index failed: %v", err)
@@ -77,7 +77,7 @@ func TestIndexRebuildRecreatesDB(t *testing.T) {
 		t.Fatalf("write markdown: %v", err)
 	}
 
-	dbPath := filepath.Join(dir, "confluence2md-index.db")
+	dbPath := filepath.Join(dir, "eris.db")
 	if _, err := Index(context.Background(), IndexRequest{Sources: indexer.SingleSource(dir), DBPath: dbPath, Rebuild: false}); err != nil {
 		t.Fatalf("initial index failed: %v", err)
 	}
@@ -137,7 +137,7 @@ func TestIndexRecordsEmbeddingIdentity(t *testing.T) {
 		t.Fatalf("write markdown: %v", err)
 	}
 
-	dbPath := filepath.Join(dir, "confluence2md-index.db")
+	dbPath := filepath.Join(dir, "eris.db")
 	ctx := context.Background()
 
 	first, err := Index(ctx, IndexRequest{Sources: indexer.SingleSource(dir), DBPath: dbPath})
@@ -233,7 +233,7 @@ func TestIndexEmbedsTheContextHeaderAndKeepsStoredTextRaw(t *testing.T) {
 		t.Fatalf("write markdown: %v", err)
 	}
 
-	dbPath := filepath.Join(dir, "confluence2md-index.db")
+	dbPath := filepath.Join(dir, "eris.db")
 	provider := &recordingProvider{Provider: embeddingtest.New(8)}
 
 	_, err := Index(context.Background(), IndexRequest{
@@ -294,7 +294,7 @@ func TestIndexRecordsTheContextInTheIdentity(t *testing.T) {
 		t.Fatalf("write markdown: %v", err)
 	}
 
-	dbPath := filepath.Join(dir, "confluence2md-index.db")
+	dbPath := filepath.Join(dir, "eris.db")
 	ctx := context.Background()
 
 	withContext, err := Index(ctx, IndexRequest{
@@ -363,7 +363,7 @@ func TestIndexReembedsWhenTheHeaderMetadataChanges(t *testing.T) {
 		t.Fatalf("write markdown: %v", err)
 	}
 
-	dbPath := filepath.Join(dir, "confluence2md-index.db")
+	dbPath := filepath.Join(dir, "eris.db")
 	provider := &recordingProvider{Provider: embeddingtest.New(8)}
 	request := IndexRequest{
 		Sources:   indexer.SingleSource(dir),
@@ -438,7 +438,7 @@ func TestIndexIndexesTheSectionBreadcrumb(t *testing.T) {
 		t.Fatalf("write markdown: %v", err)
 	}
 
-	dbPath := filepath.Join(dir, "confluence2md-index.db")
+	dbPath := filepath.Join(dir, "eris.db")
 	if _, err := Index(context.Background(), IndexRequest{
 		Sources:   indexer.SingleSource(dir),
 		DBPath:    dbPath,

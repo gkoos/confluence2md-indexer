@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gkoos/confluence2md-indexer/internal/db"
+	"github.com/gkoos/eris/internal/db"
 )
 
 func TestParseFacetsNormalizesAndRejectsUnknown(t *testing.T) {

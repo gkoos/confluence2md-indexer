@@ -9,7 +9,7 @@ import (
 	"sort"
 	"testing"
 
-	"github.com/gkoos/confluence2md-indexer/internal/db"
+	"github.com/gkoos/eris/internal/db"
 )
 
 // seedStatsIndex writes a small index with crawler metadata and one recorded crawl, so
@@ -192,7 +192,7 @@ func TestStatsRefusesAFutureSchema(t *testing.T) {
 	}
 
 	_, err = Stats(ctx, dbPath)
-	want := "database schema 4 is newer than the schema this build writes (3); upgrade confluence2md-indexer"
+	want := "database schema 4 is newer than the schema this build writes (3); upgrade eris"
 	if err == nil || err.Error() != want {
 		t.Fatalf("error = %v, want %q", err, want)
 	}
@@ -210,7 +210,7 @@ func TestStatsRefusesAnEmptyIndex(t *testing.T) {
 	}
 
 	_, err = Stats(context.Background(), dbPath)
-	want := "this file holds no index yet; build one with: confluence2md-indexer index <folder>"
+	want := "this file holds no index yet; build one with: eris index <folder>"
 	if err == nil || err.Error() != want {
 		t.Fatalf("error = %v, want %q", err, want)
 	}
@@ -232,7 +232,7 @@ func TestStatsRefusesAnUnversionedIndex(t *testing.T) {
 	}
 
 	_, err = Stats(ctx, dbPath)
-	want := "database schema 0 is not the schema this build writes (3); rebuild the index with: confluence2md-indexer index <folder> --rebuild"
+	want := "database schema 0 is not the schema this build writes (3); rebuild the index with: eris index <folder> --rebuild"
 	if err == nil || err.Error() != want {
 		t.Fatalf("error = %v, want %q", err, want)
 	}

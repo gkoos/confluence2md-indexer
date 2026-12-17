@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gkoos/confluence2md-indexer/internal/extract"
+	"github.com/gkoos/eris/internal/extract"
 )
 
 func read(t *testing.T, document string) (string, error) {

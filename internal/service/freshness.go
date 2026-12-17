@@ -5,12 +5,12 @@ import (
 	"strings"
 	"time"
 
-	"github.com/gkoos/confluence2md-indexer/internal/db"
+	"github.com/gkoos/eris/internal/db"
 )
 
 // defaultReindexCommand is the fallback hint when a caller has no command context. Callers
 // that know the folder and the database should render the exact command instead.
-const defaultReindexCommand = "confluence2md-indexer index <folder>"
+const defaultReindexCommand = "eris index <folder>"
 
 // Freshness is the comparison --fail-if-stale exposes: the crawl an index recorded
 // completed after the run that recorded it started, which means that run read a corpus

@@ -2,11 +2,13 @@
 
 Status: Accepted
 Date: 2026-07-07
-Scope: confluence2md-indexer integration surface for downstream MCP usage
+Scope: eris integration surface for downstream MCP usage
+
+> Renamed: the project was formerly known as `confluence2md-indexer` and became Eris in v1.6.0. The decision is unchanged; the import path below is the current module path.
 
 ## Decision
 
-The downstream MCP layer will integrate with confluence2md-indexer by reusing the in-process Go query/index packages as the primary path.
+The downstream MCP layer will integrate with eris by reusing the in-process Go query/index packages as the primary path.
 
 The CLI remains a stable human/debug and contract-validation interface, but NDJSON streaming output is out of scope for now.
 
@@ -20,7 +22,7 @@ The CLI remains a stable human/debug and contract-validation interface, but NDJS
 ## What This Means
 
 1. Keep improving core query/index package APIs as the canonical behavior.
-2. Use `github.com/gkoos/confluence2md-indexer/pkg/indexerapi` as the in-process import path for MCP integration: `indexerapi.Query` for retrieval and `indexerapi.Stats` for freshness, coverage and schema state.
+2. Use `github.com/gkoos/eris/pkg/indexerapi` as the in-process import path for MCP integration: `indexerapi.Query` for retrieval and `indexerapi.Stats` for freshness, coverage and schema state.
 3. Keep CLI JSON output stable (`schemaVersion`) for testing and troubleshooting.
 4. Do not add NDJSON unless MCP integration mode changes to subprocess streaming.
 
@@ -42,7 +44,7 @@ The CLI remains a stable human/debug and contract-validation interface, but NDJS
 
 Revisit this decision only if one of the following happens:
 
-- MCP must run confluence2md-indexer as an external process.
+- MCP must run eris as an external process.
 - A non-Go downstream consumer requires line-by-line streaming over stdout.
 - Query result sizes/latency patterns require progressive transport from CLI.
 

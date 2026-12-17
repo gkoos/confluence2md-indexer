@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gkoos/confluence2md-indexer/internal/db"
-	"github.com/gkoos/confluence2md-indexer/internal/embedding"
+	"github.com/gkoos/eris/internal/db"
+	"github.com/gkoos/eris/internal/embedding"
 )
 
 func TestQueryReturnsResults(t *testing.T) {

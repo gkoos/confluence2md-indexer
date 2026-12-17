@@ -7,8 +7,8 @@ import (
 	"sort"
 	"testing"
 
-	"github.com/gkoos/confluence2md-indexer/internal/embedding"
-	"github.com/gkoos/confluence2md-indexer/internal/embedding/embeddingtest"
+	"github.com/gkoos/eris/internal/embedding"
+	"github.com/gkoos/eris/internal/embedding/embeddingtest"
 )
 
 // seedFilterCorpus stores three documents that differ in every metadata filter the

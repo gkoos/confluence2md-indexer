@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gkoos/confluence2md-indexer/internal/query"
+	"github.com/gkoos/eris/internal/query"
 )
 
 func TestLargestAllowedWeightStaysFiniteInEveryMode(t *testing.T) {

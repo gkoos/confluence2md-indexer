@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gkoos/confluence2md-indexer/internal/config"
+	"github.com/gkoos/eris/internal/config"
 )
 
 // testAppWithVersion returns an app that reports the given build, with the
@@ -76,7 +76,7 @@ func TestCommandsLogTheBuildOnStderr(t *testing.T) {
 			t.Fatalf("index exit code: %d", exit)
 		}
 	})
-	if !strings.Contains(stderr, "confluence2md-indexer 9.9.9") {
+	if !strings.Contains(stderr, "eris 9.9.9") {
 		t.Fatalf("stderr = %q, want a startup line naming the build", stderr)
 	}
 
@@ -102,7 +102,7 @@ func TestUnknownSubcommandLogsBeforeFailing(t *testing.T) {
 			t.Fatalf("exit code = %d, want %d", exit, exitCodeInvalidUsage)
 		}
 	})
-	if !strings.Contains(stderr, "confluence2md-indexer 9.9.9") || !strings.Contains(stderr, "unknown subcommand: nonsense") {
+	if !strings.Contains(stderr, "eris 9.9.9") || !strings.Contains(stderr, "unknown subcommand: nonsense") {
 		t.Fatalf("stderr = %q, want the build line and the failure", stderr)
 	}
 }

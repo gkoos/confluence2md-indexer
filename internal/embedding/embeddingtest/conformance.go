@@ -8,7 +8,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/gkoos/confluence2md-indexer/internal/embedding"
+	"github.com/gkoos/eris/internal/embedding"
 )
 
 // IsolateEnv removes embedding configuration from the environment so tests do

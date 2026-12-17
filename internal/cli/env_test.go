@@ -4,7 +4,7 @@ import (
 	"os"
 	"testing"
 
-	"github.com/gkoos/confluence2md-indexer/internal/embedding/embeddingtest"
+	"github.com/gkoos/eris/internal/embedding/embeddingtest"
 )
 
 // TestMain isolates embedding configuration so command tests always exercise the

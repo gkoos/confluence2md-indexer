@@ -8,7 +8,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/gkoos/confluence2md-indexer/internal/db"
+	"github.com/gkoos/eris/internal/db"
 )
 
 // RemoveSourceResponse reports what removing a source did.

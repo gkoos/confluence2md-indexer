@@ -3,8 +3,8 @@ package service
 import (
 	"context"
 
-	"github.com/gkoos/confluence2md-indexer/internal/query"
-	"github.com/gkoos/confluence2md-indexer/pkg/indexerapi"
+	"github.com/gkoos/eris/internal/query"
+	"github.com/gkoos/eris/pkg/indexerapi"
 )
 
 const OutputSchemaVersion = indexerapi.OutputSchemaVersion

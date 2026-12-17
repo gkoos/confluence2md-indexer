@@ -1,15 +1,15 @@
 version: 2
 
-project_name: confluence2md-indexer
+project_name: eris
 
 before:
   hooks:
     - go mod download
 
 builds:
-  - id: confluence2md-indexer
-    main: ./cmd/confluence2md-indexer
-    binary: confluence2md-indexer
+  - id: eris
+    main: ./cmd/eris
+    binary: eris
     env:
       - CGO_ENABLED=0
     ldflags:

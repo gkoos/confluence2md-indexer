@@ -10,11 +10,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gkoos/confluence2md-indexer/internal/embedding"
-	"github.com/gkoos/confluence2md-indexer/internal/embedding/embeddingtest"
-	"github.com/gkoos/confluence2md-indexer/internal/extract"
-	"github.com/gkoos/confluence2md-indexer/internal/indexer"
-	"github.com/gkoos/confluence2md-indexer/internal/query"
+	"github.com/gkoos/eris/internal/embedding"
+	"github.com/gkoos/eris/internal/embedding/embeddingtest"
+	"github.com/gkoos/eris/internal/extract"
+	"github.com/gkoos/eris/internal/indexer"
+	"github.com/gkoos/eris/internal/query"
 )
 
 // stubFormat reads files of the made-up ".stub" type: one "breadcrumb|text" section per

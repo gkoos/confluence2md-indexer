@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gkoos/confluence2md-indexer/internal/config"
-	"github.com/gkoos/confluence2md-indexer/internal/query"
+	"github.com/gkoos/eris/internal/config"
+	"github.com/gkoos/eris/internal/query"
 )
 
 func TestRunIndexPreflightOK(t *testing.T) {
@@ -577,7 +577,7 @@ func TestIndexEmbeddingFlagsReachProvider(t *testing.T) {
 }
 
 func TestIndexEmbeddingFlagsOverrideEnvironment(t *testing.T) {
-	t.Setenv("CONFLUENCE2MD_EMBEDDING_DIM", "64")
+	t.Setenv("ERIS_EMBEDDING_DIM", "64")
 	dir := writeIndexFixture(t, "# heading\n\nbanana text")
 
 	app := newTestApp(t)
@@ -722,7 +722,7 @@ func TestQueryLexicalOnlyNeedsNoProvider(t *testing.T) {
 
 // newTestApp returns an app whose commands read an empty configuration file, so a
 // developer's own config.yaml cannot change what these tests observe.
-// CONFLUENCE2MD_CONFIG takes precedence over the default file name in the working
+// ERIS_CONFIG takes precedence over the default file name in the working
 // directory, which keeps every assertion independent of where the tests run.
 func newTestApp(t *testing.T) *App {
 	t.Helper()
@@ -846,7 +846,7 @@ func TestStatsFailIfStaleReportsAStaleIndex(t *testing.T) {
 	for _, want := range []string{
 		"index is stale",
 		"2999-01-01T00:00:00Z",
-		"confluence2md-indexer index <folder>",
+		"eris index <folder>",
 		// The hint has to name the database that was checked: the default lives inside
 		// the indexed folder, so a bare "index <folder>" could update a different file.
 		"--db " + dbPath,
@@ -976,7 +976,7 @@ func TestIndexFailIfStaleNamesTheExactCommand(t *testing.T) {
 	}
 
 	for _, want := range []string{
-		"confluence2md-indexer index '" + dir + "'",
+		"eris index '" + dir + "'",
 		"--db " + dbPath,
 		"--config " + configPath,
 	} {

@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gkoos/confluence2md-indexer/internal/db"
-	"github.com/gkoos/confluence2md-indexer/internal/indexer"
+	"github.com/gkoos/eris/internal/db"
+	"github.com/gkoos/eris/internal/indexer"
 )
 
 func writeLockFixture(t *testing.T) (folder, dbPath string) {

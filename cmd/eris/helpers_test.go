@@ -5,7 +5,7 @@ import (
 	"os"
 	"testing"
 
-	"github.com/gkoos/confluence2md-indexer/internal/cli"
+	"github.com/gkoos/eris/internal/cli"
 )
 
 // run executes the command the way main does and returns what it printed.

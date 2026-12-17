@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gkoos/confluence2md-indexer/internal/extract"
-	"github.com/gkoos/confluence2md-indexer/internal/extract/doc/doctest"
+	"github.com/gkoos/eris/internal/extract"
+	"github.com/gkoos/eris/internal/extract/doc/doctest"
 )
 
 func read(t *testing.T, data []byte) (extract.Result, error) {

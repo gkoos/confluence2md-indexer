@@ -6,9 +6,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gkoos/confluence2md-indexer/internal/extract"
-	"github.com/gkoos/confluence2md-indexer/internal/extract/office"
-	"github.com/gkoos/confluence2md-indexer/internal/extract/office/officetest"
+	"github.com/gkoos/eris/internal/extract"
+	"github.com/gkoos/eris/internal/extract/office"
+	"github.com/gkoos/eris/internal/extract/office/officetest"
 )
 
 // FuzzXMLBodies puts arbitrary text where each format keeps its content, inside a package

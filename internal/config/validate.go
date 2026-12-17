@@ -6,8 +6,8 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/gkoos/confluence2md-indexer/internal/embedding"
-	"github.com/gkoos/confluence2md-indexer/internal/query"
+	"github.com/gkoos/eris/internal/embedding"
+	"github.com/gkoos/eris/internal/query"
 )
 
 // validate rejects values that are wrong in any context. Checks that depend on

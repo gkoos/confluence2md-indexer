@@ -1,6 +1,6 @@
 # Architecture and Data Flow
 
-This document explains how `confluence2md-indexer` is structured and how data flows through indexing and query execution.
+This document explains how `eris` is structured and how data flows through indexing and query execution.
 
 ## Design Summary
 
@@ -14,7 +14,7 @@ This keeps one implementation path for command behavior while preserving stable 
 
 ## Package Roles
 
-- `cmd/confluence2md-indexer`
+- `cmd/eris`
   - process entrypoint
 - `internal/cli`
   - subcommand routing
@@ -112,7 +112,7 @@ a page was first indexed. See [metadata.md](metadata.md) for the full model.
 Provider selection and identity tracking run through one code path shared by
 indexing and querying:
 
-1. Flags, then `CONFLUENCE2MD_EMBEDDING_*` variables, then defaults select a provider.
+1. Flags, then `ERIS_EMBEDDING_*` variables, then defaults select a provider.
 2. The provider reports an identity string (model, dimension, endpoint, prefixes, document
    context header).
 3. Indexing stores that identity with every vector it writes and removes vectors of other identities.

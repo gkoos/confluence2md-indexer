@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gkoos/confluence2md-indexer/internal/indexer"
-	"github.com/gkoos/confluence2md-indexer/internal/query"
+	"github.com/gkoos/eris/internal/indexer"
+	"github.com/gkoos/eris/internal/query"
 )
 
 // writeSourceFolder writes a crawler output folder with one page whose key is "1",

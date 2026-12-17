@@ -3,9 +3,9 @@ package main
 import (
 	"os"
 
-	"github.com/gkoos/confluence2md-indexer/internal/cli"
+	"github.com/gkoos/eris/internal/cli"
 	// The document formats the command reads register themselves.
-	_ "github.com/gkoos/confluence2md-indexer/internal/extract/formats"
+	_ "github.com/gkoos/eris/internal/extract/formats"
 )
 
 // version identifies the build. Release builds stamp it through

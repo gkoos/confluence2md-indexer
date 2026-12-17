@@ -15,8 +15,8 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/gkoos/confluence2md-indexer/internal/cli"
-	"github.com/gkoos/confluence2md-indexer/internal/embedding"
+	"github.com/gkoos/eris/internal/cli"
+	"github.com/gkoos/eris/internal/embedding"
 )
 
 // exitCodeInvalidUsage mirrors the CLI's code for validation and query failures.
