@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.5.0](https://github.com/gkoos/confluence2md-indexer/compare/v1.4.1...v1.5.0) (2026-12-17)
+
+
+### Features
+
+* store document content and sections, add document command and m… ([#84](https://github.com/gkoos/confluence2md-indexer/issues/84)) ([2144afa](https://github.com/gkoos/confluence2md-indexer/commit/2144afa5531baae866f650526c29e149a6e60105))
+
 ## [1.4.1](https://github.com/gkoos/confluence2md-indexer/compare/v1.4.0...v1.4.1) (2026-11-29)
 
 
