@@ -232,7 +232,7 @@ func render(ctx context.Context, word []byte, p pieceTable, f fib) (renderedText
 			if offset+2*count > int64(len(word)) {
 				return renderedText{}, corrupt("a piece of text is outside the document stream")
 			}
-			for j := int64(0); j < count; j++ {
+			for j := range count {
 				r.unit(start+j, binary.LittleEndian.Uint16(word[offset+2*j:]))
 			}
 		}

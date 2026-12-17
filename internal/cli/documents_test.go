@@ -30,7 +30,7 @@ func (stubFormat) Extract(_ context.Context, r io.ReaderAt, size int64) (extract
 	}
 
 	var result extract.Result
-	for _, line := range strings.Split(string(body), "\n") {
+	for line := range strings.SplitSeq(string(body), "\n") {
 		crumb, text, found := strings.Cut(line, "|")
 		switch {
 		case line == "PARTIAL":

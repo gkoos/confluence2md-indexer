@@ -33,6 +33,7 @@ func TestQueryReturnsResults(t *testing.T) {
 		SourceURL:      "https://example.test/p1",
 		LastModifiedAt: "2026-01-01T00:00:00Z",
 		ContentHash:    "h1",
+		Sections:       []db.SectionRecord{{Text: "banana text"}},
 	}, []db.ChunkRecord{{ID: "p1:000000", ChunkIndex: 0, Text: "banana text", ChunkHash: "c1"}}, "")
 	if err != nil {
 		t.Fatalf("seed doc: %v", err)
@@ -92,6 +93,7 @@ func TestQueryExposesFacets(t *testing.T) {
 	}
 	for _, doc := range docs {
 		chunk := db.ChunkRecord{ID: doc.ID + ":000000", ChunkIndex: 0, Text: "banana text", ChunkHash: "c-" + doc.ID}
+		doc.Sections = []db.SectionRecord{{Text: chunk.Text}}
 		if _, _, err := db.UpsertDocumentWithChunks(ctx, database, doc, []db.ChunkRecord{chunk}, ""); err != nil {
 			t.Fatalf("seed doc %s: %v", doc.ID, err)
 		}

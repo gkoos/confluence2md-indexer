@@ -3,6 +3,7 @@ package query
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"path/filepath"
 	"reflect"
 	"strings"
@@ -154,6 +155,41 @@ func TestRunIncludesCanonicalURLOnlyWhenStored(t *testing.T) {
 	}
 	if results[0].SourceURL == "" {
 		t.Fatalf("expected sourceUrl to stay populated")
+	}
+}
+
+func TestRunResultsCarryDocumentMetadata(t *testing.T) {
+	database := setupQueryTestDB(t)
+	seedQueryDocs(t, database)
+
+	want := db.DocumentMetadata{
+		LastModifiedAt: "2026-01-01T00:00:00Z", CreatedAt: "2025-12-01T09:00:00Z", CrawledAt: "2026-01-02T08:00:00Z",
+		Version: 4, ParentID: "p1", Depth: 1, Host: "example.test", CreatedBy: "Grace Hopper", ModifiedBy: "Ada Lovelace",
+		LinksIn: 2, LinksOut: 3, Attachments: 1, Comments: 5,
+	}
+	runInModes(t, database, Request{Text: "banana banana yellow", TopK: 10, CandidateK: 10, Filters: db.SearchFilters{PageID: "p2"}},
+		func(t *testing.T, results []Result, _ int) {
+			if len(results) != 1 || results[0].Metadata != want {
+				t.Fatalf("metadata = %+v, want %+v", results, want)
+			}
+		})
+}
+
+func TestResultMetadataOmitsUnreportedValues(t *testing.T) {
+	encoded, err := json.Marshal(Result{Metadata: db.DocumentMetadata{LastModifiedAt: "2026-01-01T00:00:00Z"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(encoded), `"metadata":{"lastModifiedAt":"2026-01-01T00:00:00Z"}`) {
+		t.Fatalf("expected only the reported value, got %s", encoded)
+	}
+
+	encoded, err = json.Marshal(Result{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(encoded), "metadata") {
+		t.Fatalf("expected no metadata object when nothing was reported, got %s", encoded)
 	}
 }
 
@@ -784,6 +820,15 @@ func seedQueryDocs(t *testing.T, database *sql.DB) {
 				LastModifiedAt: "2026-01-01T00:00:00Z",
 				CreatedByName:  "Grace Hopper",
 				ModifiedByName: "Ada Lovelace",
+				CreatedAt:      "2025-12-01T09:00:00Z",
+				CrawledAt:      "2026-01-02T08:00:00Z",
+				Version:        4,
+				Depth:          1,
+				Host:           "example.test",
+				LinkIn:         2,
+				LinkOut:        3,
+				Attachments:    1,
+				Comments:       5,
 				ContentHash:    "h2",
 			},
 			chunks: []db.ChunkRecord{{ID: "p2:000000", ChunkIndex: 0, Text: "banana banana yellow", ChunkHash: "c2"}},
@@ -830,6 +875,11 @@ func seedQueryDocs(t *testing.T, database *sql.DB) {
 	provider := embeddingtest.New(8)
 
 	for _, item := range docs {
+		texts := make([]string, 0, len(item.chunks))
+		for _, chunk := range item.chunks {
+			texts = append(texts, chunk.Text)
+		}
+		item.doc.Sections = []db.SectionRecord{{Text: strings.Join(texts, "\n\n")}}
 		if _, _, err := db.UpsertDocumentWithChunks(context.Background(), database, item.doc, item.chunks, provider.Name()); err != nil {
 			t.Fatalf("upsert doc %s: %v", item.doc.ID, err)
 		}

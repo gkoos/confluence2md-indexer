@@ -47,7 +47,7 @@ func content(text string) string {
 
 	var stream strings.Builder
 	stream.WriteString("BT /F1 12 Tf 72 720 Td 14 TL\n")
-	for _, line := range strings.Split(text, "\n") {
+	for line := range strings.SplitSeq(text, "\n") {
 		fmt.Fprintf(&stream, "(%s) Tj T*\n", escape(line))
 	}
 	stream.WriteString("ET")

@@ -44,6 +44,7 @@ func seedStatsIndex(t *testing.T, dbPath string) {
 	}
 	for _, doc := range docs {
 		chunk := db.ChunkRecord{ID: doc.ID + ":000000", ChunkIndex: 0, Text: "shared text", ChunkHash: "c-" + doc.ID}
+		doc.Sections = []db.SectionRecord{{Text: chunk.Text}}
 		if _, _, err := db.UpsertDocumentWithChunks(ctx, database, doc, []db.ChunkRecord{chunk}, ""); err != nil {
 			t.Fatalf("seed doc %s: %v", doc.ID, err)
 		}
@@ -183,7 +184,7 @@ func TestStatsRefusesAFutureSchema(t *testing.T) {
 	if err != nil {
 		t.Fatalf("open db: %v", err)
 	}
-	if _, err := database.ExecContext(ctx, "PRAGMA user_version = 3;"); err != nil {
+	if _, err := database.ExecContext(ctx, "PRAGMA user_version = 4;"); err != nil {
 		t.Fatalf("stamp schema version: %v", err)
 	}
 	if err := database.Close(); err != nil {
@@ -191,7 +192,7 @@ func TestStatsRefusesAFutureSchema(t *testing.T) {
 	}
 
 	_, err = Stats(ctx, dbPath)
-	want := "database schema 3 is newer than the schema this build writes (2); upgrade confluence2md-indexer"
+	want := "database schema 4 is newer than the schema this build writes (3); upgrade confluence2md-indexer"
 	if err == nil || err.Error() != want {
 		t.Fatalf("error = %v, want %q", err, want)
 	}
@@ -231,7 +232,7 @@ func TestStatsRefusesAnUnversionedIndex(t *testing.T) {
 	}
 
 	_, err = Stats(ctx, dbPath)
-	want := "database schema 0 is not the schema this build writes (2); rebuild the index with: confluence2md-indexer index <folder> --rebuild"
+	want := "database schema 0 is not the schema this build writes (3); rebuild the index with: confluence2md-indexer index <folder> --rebuild"
 	if err == nil || err.Error() != want {
 		t.Fatalf("error = %v, want %q", err, want)
 	}

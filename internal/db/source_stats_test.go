@@ -32,7 +32,7 @@ func TestSourceStatsCountsDocumentsAndChunksPerSource(t *testing.T) {
 		{ID: "a/3:000001", ChunkIndex: 1, Text: "banana two", ChunkHash: "c-a/3-1"},
 		{ID: "a/3:000002", ChunkIndex: 2, Text: "banana three", ChunkHash: "c-a/3-2"},
 	}
-	if _, _, err := UpsertDocumentWithChunks(ctx, database, multi, chunks, ""); err != nil {
+	if _, _, err := UpsertDocumentWithChunks(ctx, database, withSections(multi, chunks), chunks, ""); err != nil {
 		t.Fatalf("seed multi-chunk document: %v", err)
 	}
 	chunkless, _ := seedSourceDoc(t, "b/2", "b", "")

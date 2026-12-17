@@ -162,7 +162,7 @@ func TestMergePageMetadataPrefersTheCrawlerRecord(t *testing.T) {
 
 	// seed_page_ids is authoritative: a page missing from it is not a seed even when
 	// its front matter claims otherwise.
-	frontSeed := frontMatter{IsSeed: boolPointer(true)}
+	frontSeed := frontMatter{IsSeed: new(true)}
 	if mergePageMetadata("2", pageRecord{}, frontSeed, seeds).IsSeed {
 		t.Fatal("a page outside seed_page_ids must not be marked as a seed")
 	}
@@ -233,5 +233,3 @@ func TestMetadataFingerprintTracksEveryStoredValue(t *testing.T) {
 		})
 	}
 }
-
-func boolPointer(value bool) *bool { return &value }

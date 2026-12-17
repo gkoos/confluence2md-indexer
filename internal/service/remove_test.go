@@ -127,15 +127,13 @@ func TestConcurrentRemovalsOfOneSourceSucceedExactlyOnce(t *testing.T) {
 	results := make(chan error, workers)
 	var wg sync.WaitGroup
 	for range workers {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
+		wg.Go(func() {
 			resp, err := RemoveSource(ctx, dbPath, "a")
 			if err == nil && (resp.Deleted != 1 || resp.RemainingDocuments != 1) {
 				err = fmt.Errorf("a successful removal reported deleted=%d remaining=%d, want 1 and 1", resp.Deleted, resp.RemainingDocuments)
 			}
 			results <- err
-		}()
+		})
 	}
 	wg.Wait()
 	close(results)

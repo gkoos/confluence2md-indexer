@@ -51,6 +51,10 @@ when the crawler stored one, and omits the field when it did not. `sourceUrl` is
 unchanged, so a caller that wants the page the crawler considered authoritative no longer
 has to reconstruct it.
 
+The other stored values come back in each result's `metadata` object. Zero and empty
+values are omitted, because the index cannot tell "not reported" from a reported zero;
+see the [output reference](output-reference.md#document-metadata).
+
 ### Freshness and coverage
 
 `stats` answers two questions about an index:
@@ -265,11 +269,11 @@ How they act:
 
 ## Schema versioning and rebuilds
 
-The schema is versioned through `PRAGMA user_version`, and this build writes version 1.
+The schema is versioned through `PRAGMA user_version`, and this build writes version 3.
 A database stamped with any other version is refused rather than upgraded in place:
 
 ```text
-query: database schema 0 is not the schema this build writes (1); rebuild the index with: confluence2md-indexer index <folder> --rebuild
+query: database schema 2 is not the schema this build writes (3); rebuild the index with: confluence2md-indexer index <folder> --rebuild
 ```
 
 That is deliberate: a rebuild from the crawler output is deterministic, and it is the

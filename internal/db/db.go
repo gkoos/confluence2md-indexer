@@ -52,7 +52,17 @@ CREATE TABLE IF NOT EXISTS documents (
   comment_count INTEGER NOT NULL DEFAULT 0,
   content_hash TEXT NOT NULL,
   metadata_hash TEXT NOT NULL DEFAULT '',
+  content TEXT NOT NULL DEFAULT '',
   updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS sections (
+  document_id TEXT NOT NULL,
+  section_index INTEGER NOT NULL,
+  breadcrumb TEXT NOT NULL DEFAULT '',
+  text TEXT NOT NULL,
+  PRIMARY KEY (document_id, section_index),
+  FOREIGN KEY(document_id) REFERENCES documents(id) ON DELETE CASCADE
 );
 
 CREATE TABLE IF NOT EXISTS chunks (
@@ -61,8 +71,11 @@ CREATE TABLE IF NOT EXISTS chunks (
   chunk_index INTEGER NOT NULL,
   text TEXT NOT NULL,
   chunk_hash TEXT NOT NULL,
+  section TEXT NOT NULL DEFAULT '',
+  section_index INTEGER NOT NULL,
   updated_at TEXT NOT NULL,
-  FOREIGN KEY(document_id) REFERENCES documents(id) ON DELETE CASCADE
+  FOREIGN KEY(document_id) REFERENCES documents(id) ON DELETE CASCADE,
+  FOREIGN KEY(document_id, section_index) REFERENCES sections(document_id, section_index) ON DELETE CASCADE
 );
 
 CREATE TABLE IF NOT EXISTS embeddings (
@@ -112,13 +125,15 @@ CREATE INDEX IF NOT EXISTS idx_documents_depth ON documents(depth);
 CREATE INDEX IF NOT EXISTS idx_documents_is_seed ON documents(is_seed);
 CREATE INDEX IF NOT EXISTS idx_documents_created_by_name ON documents(created_by_name COLLATE NOCASE);
 CREATE INDEX IF NOT EXISTS idx_documents_modified_by_name ON documents(modified_by_name COLLATE NOCASE);
+CREATE INDEX IF NOT EXISTS idx_chunks_document_section ON chunks(document_id, section_index);
 `
 
 // candidateColumns is the projection both search paths scan into a Candidate. It is
 // paired with scanCandidate, so the two stay in step.
 const candidateColumns = `c.id, c.document_id, d.page_id, d.title, d.local_path, d.space_key, d.source_url,
 d.last_modified_at, c.text, c.chunk_index, d.host, d.canonical_url, d.depth, d.is_seed, d.created_by_name,
-d.modified_by_name, d.link_in, d.attachment_count, d.comment_count, d.source_id, d.source_type`
+d.modified_by_name, d.link_in, d.attachment_count, d.comment_count, d.source_id, d.source_type,
+d.created_at, d.crawled_at, d.version, d.parent_id, d.link_out, c.section, c.section_index`
 
 // documentColumns lists the writable crawler metadata columns of a document row, in
 // the order documentValues binds them. One list keeps the insert and the two update
@@ -131,7 +146,7 @@ is_seed, link_in, link_out, attachment_count, comment_count, source_id, source_t
 // another version is refused rather than upgraded in place: rebuilding from the
 // crawler output is deterministic, costs no embedding calls for unchanged text, and
 // is the only path that populates every column.
-const schemaVersion = 2
+const schemaVersion = 3
 
 // rebuildHint is the command that fixes every schema mismatch.
 const rebuildHint = "confluence2md-indexer index <folder> --rebuild"
@@ -260,6 +275,11 @@ type DocumentRecord struct {
 	LinkOut        int
 	Attachments    int
 	Comments       int
+	// Content is the document text before chunking. It is written only when the text is,
+	// so a metadata-only update never touches it.
+	Content string
+	// Sections are the document's parts in order; every chunk names one of them.
+	Sections []SectionRecord
 }
 
 // documentValues returns the bound values that match documentColumns.
@@ -292,8 +312,18 @@ type ChunkRecord struct {
 	Text       string
 	ChunkHash  string
 	// Section is the heading breadcrumb the chunk sits under ("Deployment >
-	// Rollback"), indexed for matching but not shown in results.
-	Section string
+	// Rollback"), and SectionIndex the stored section that holds it.
+	Section      string
+	SectionIndex int
+}
+
+// SectionRecord is one heading-delimited part of a document, stored whole so it can be
+// read back without stitching chunks together. Index is zero-based and only stable for
+// one revision of the document; breadcrumbs may repeat.
+type SectionRecord struct {
+	Index      int
+	Breadcrumb string
+	Text       string
 }
 
 type ChunkWindowItem struct {
@@ -334,6 +364,14 @@ type Candidate struct {
 	// SourceID and SourceType name the source the document came from.
 	SourceID   string
 	SourceType string
+	CreatedAt  string
+	CrawledAt  string
+	Version    int
+	ParentID   string
+	LinkOut    int
+	// Section and SectionIndex locate the chunk within its document.
+	Section      string
+	SectionIndex int
 
 	LexicalScoreRaw float64
 	VectorScoreRaw  float64
@@ -1052,6 +1090,10 @@ func UpsertDocumentWithChunks(ctx context.Context, database *sql.DB, doc Documen
 		// rewritten below and the caller re-embeds it.
 	}
 
+	if err := checkSections(doc.Sections, chunks); err != nil {
+		return "", 0, fmt.Errorf("document %s: %w", doc.ID, err)
+	}
+
 	tx, err := database.BeginTx(ctx, nil)
 	if err != nil {
 		return "", 0, fmt.Errorf("begin tx: %w", err)
@@ -1061,17 +1103,17 @@ func UpsertDocumentWithChunks(ctx context.Context, database *sql.DB, doc Documen
 	now := time.Now().UTC().Format(time.RFC3339Nano)
 	if isNew {
 		values := doc.documentValues()
-		// id, the bound document values, then content_hash, metadata_hash and updated_at.
-		insert := `INSERT INTO documents(id, ` + documentColumns + `, content_hash, metadata_hash, updated_at) VALUES(` + questionMarks(len(values)+4) + `)`
+		// id, the bound document values, then content_hash, metadata_hash, content and updated_at.
+		insert := `INSERT INTO documents(id, ` + documentColumns + `, content_hash, metadata_hash, content, updated_at) VALUES(` + questionMarks(len(values)+5) + `)`
 		args := append([]any{doc.ID}, values...)
-		args = append(args, doc.ContentHash, doc.MetadataHash, now)
+		args = append(args, doc.ContentHash, doc.MetadataHash, doc.Content, now)
 		if _, err := tx.ExecContext(ctx, insert, args...); err != nil {
 			return "", 0, fmt.Errorf("insert document: %w", err)
 		}
 	} else {
-		update := `UPDATE documents SET ` + assignments(documentColumns) + `, content_hash = ?, metadata_hash = ?, updated_at = ? WHERE id = ?`
+		update := `UPDATE documents SET ` + assignments(documentColumns) + `, content_hash = ?, metadata_hash = ?, content = ?, updated_at = ? WHERE id = ?`
 		args := doc.documentValues()
-		args = append(args, doc.ContentHash, doc.MetadataHash, now, doc.ID)
+		args = append(args, doc.ContentHash, doc.MetadataHash, doc.Content, now, doc.ID)
 		if _, err := tx.ExecContext(ctx, update, args...); err != nil {
 			return "", 0, fmt.Errorf("update document: %w", err)
 		}
@@ -1083,11 +1125,21 @@ func UpsertDocumentWithChunks(ctx context.Context, database *sql.DB, doc Documen
 	if _, err := tx.ExecContext(ctx, `DELETE FROM chunks WHERE document_id = ?`, doc.ID); err != nil {
 		return "", 0, fmt.Errorf("delete existing chunks: %w", err)
 	}
+	if _, err := tx.ExecContext(ctx, `DELETE FROM sections WHERE document_id = ?`, doc.ID); err != nil {
+		return "", 0, fmt.Errorf("delete existing sections: %w", err)
+	}
 
-	const chunkIns = `INSERT INTO chunks(id, document_id, chunk_index, text, chunk_hash, updated_at) VALUES(?, ?, ?, ?, ?, ?)`
+	const sectionIns = `INSERT INTO sections(document_id, section_index, breadcrumb, text) VALUES(?, ?, ?, ?)`
+	for _, section := range doc.Sections {
+		if _, err := tx.ExecContext(ctx, sectionIns, doc.ID, section.Index, section.Breadcrumb, section.Text); err != nil {
+			return "", 0, fmt.Errorf("insert section %d: %w", section.Index, err)
+		}
+	}
+
+	const chunkIns = `INSERT INTO chunks(id, document_id, chunk_index, text, chunk_hash, section, section_index, updated_at) VALUES(?, ?, ?, ?, ?, ?, ?, ?)`
 	const ftsIns = `INSERT INTO chunks_fts(chunk_id, text, title, section) VALUES(?, ?, ?, ?)`
 	for _, ch := range chunks {
-		if _, err := tx.ExecContext(ctx, chunkIns, ch.ID, doc.ID, ch.ChunkIndex, ch.Text, ch.ChunkHash, now); err != nil {
+		if _, err := tx.ExecContext(ctx, chunkIns, ch.ID, doc.ID, ch.ChunkIndex, ch.Text, ch.ChunkHash, ch.Section, ch.SectionIndex, now); err != nil {
 			return "", 0, fmt.Errorf("insert chunk %s: %w", ch.ID, err)
 		}
 		if _, err := tx.ExecContext(ctx, ftsIns, ch.ID, ch.Text, doc.Title, ch.Section); err != nil {
@@ -1694,6 +1746,7 @@ func scanCandidate(row rowScanner, extra ...any) (Candidate, error) {
 		&c.LastModifiedAt, &c.ChunkText, &c.ChunkIndex, &c.Host, &c.CanonicalURL, &c.Depth, &isSeed,
 		&c.CreatedByName, &c.ModifiedByName, &c.LinkIn, &c.Attachments, &c.Comments,
 		&c.SourceID, &c.SourceType,
+		&c.CreatedAt, &c.CrawledAt, &c.Version, &c.ParentID, &c.LinkOut, &c.Section, &c.SectionIndex,
 	}
 	dest = append(dest, extra...)
 

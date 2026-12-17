@@ -257,6 +257,8 @@ Result object fields:
 - `chunkText`
 - optional `baseChunkText` when context expansion is applied
 - `chunkIndex`
+- optional `section`: the heading breadcrumb of the section the chunk is in, omitted before the first heading
+- `sectionIndex`: the position of that section in the document, for `document --section`
 - optional `chunkCount` in `--group document` mode: how many of the page's chunks matched
 - optional `contextStartIndex`, `contextEndIndex`, `contextChunkCount`
 - `lexicalScore`
@@ -264,6 +266,23 @@ Result object fields:
 - `fusedScore`
 - `fusion`
 - optional `sourceWeight` when `--source-weight` or `query.source_weights` applied a weight other than 1 to this result's source. The weights used are echoed in `request.SourceWeights`
+- optional `metadata`: the crawler metadata of the result's document, omitted when none was reported. See [Document metadata](#document-metadata)
+
+### Document metadata
+
+The `metadata` object carries what the crawler reported about a document. The index stores
+an unreported value as an empty string or zero, which cannot be told apart from a reported
+zero, so every field is omitted at its zero value. An absent field means "none, or not
+reported", never "zero".
+
+- `lastModifiedAt`, `createdAt`, `crawledAt`: timestamps as the crawler wrote them
+- `version`: the page version
+- `parentId`: the page id of the parent page
+- `depth`: crawl depth; omitted at zero, which is a seed page or a crawler that reported nothing
+- `isSeed`: present and `true` only for a page the crawl started from
+- `host`: the crawled site
+- `createdBy`, `modifiedBy`: creator and last modifier
+- `linksIn`, `linksOut`, `attachments`, `comments`: counts
 
 ## Explain Output (`query --explain`)
 
@@ -327,6 +346,34 @@ Nested `stats` fields:
 - `vectorCapability`
 - `embeddingModels` (array of `name`, `dimension`, `chunks`)
 - `sources` (array of `id`, `type`, `documents`, `chunks`, ordered by `id`; empty for an index without documents)
+
+## Document Output
+
+### Text Output (`document`)
+
+Without `--section`: `document`, `title`, `chars`, one `section N: breadcrumb (C chars)`
+line per section, then the full content. With `--section N`: `document`, `title`,
+`section`, `chars`, then the section text. A missing document or section exits 2.
+
+### JSON Output (`document --json`)
+
+Top-level fields:
+
+- `schemaVersion` (`"1"`)
+- `command` (`"document"`)
+- `dbPath`
+- `document` without `--section`, or `section` with it
+
+`document` fields: `documentId`, `pageId`, `title`, `sourceId`, `sourceType`, optional
+`spaceKey`, `localPath`, optional `sourceUrl`, optional `canonicalUrl`, optional `metadata`
+(see [Document metadata](#document-metadata)), `content` (the page text before chunking),
+`chars`, and `sections` (array of `index`, optional `breadcrumb`, `chars`).
+
+`section` fields: `document` (the same identifying fields and `metadata`, without
+`content` or `sections`), `index`, optional `breadcrumb`, `text`, `chars`.
+
+`chars` counts Unicode code points. Section indexes are only stable for the indexed
+revision of a document.
 
 ## Notes for Automation
 

@@ -92,7 +92,7 @@ func Verify(t *testing.T, provider embedding.Provider, samples []string) {
 	var waitGroup sync.WaitGroup
 	results := make([][][]float32, goroutines)
 	failures := make([]error, goroutines)
-	for worker := 0; worker < goroutines; worker++ {
+	for worker := range goroutines {
 		waitGroup.Add(1)
 		go func(index int) {
 			defer waitGroup.Done()
@@ -101,7 +101,7 @@ func Verify(t *testing.T, provider embedding.Provider, samples []string) {
 	}
 	waitGroup.Wait()
 
-	for worker := 0; worker < goroutines; worker++ {
+	for worker := range goroutines {
 		if failures[worker] != nil {
 			t.Fatalf("conformance: concurrent embed failed: %v", failures[worker])
 		}

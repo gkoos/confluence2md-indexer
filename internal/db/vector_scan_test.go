@@ -41,6 +41,7 @@ func TestSearchVectorHydratesEveryCandidateField(t *testing.T) {
 		Host: "a.test", LastModifiedAt: "2026-05-20T10:00:00Z", Depth: 0, IsSeed: true,
 		CreatedByName: "Ada Lovelace", ModifiedByName: "Grace Hopper",
 		LinkIn: 3, LinkOut: 2, Attachments: 2, Comments: 1,
+		CreatedAt: "2026-01-02T09:00:00Z", CrawledAt: "2026-05-21T08:00:00Z", Version: 7, ParentID: "page-0",
 		ContentHash: "h-1", MetadataHash: "m-1",
 	}
 	chunk := ChunkRecord{ID: "1:000000", ChunkIndex: 0, Text: "vector candidate text", ChunkHash: "c-1", Section: "Deployment"}
@@ -62,6 +63,8 @@ func TestSearchVectorHydratesEveryCandidateField(t *testing.T) {
 		ChunkIndex: 0, Host: "a.test", CanonicalURL: "https://example.test/wiki/1",
 		Depth: 0, IsSeed: true, CreatedByName: "Ada Lovelace", ModifiedByName: "Grace Hopper",
 		LinkIn: 3, Attachments: 2, Comments: 1,
+		CreatedAt: "2026-01-02T09:00:00Z", CrawledAt: "2026-05-21T08:00:00Z", Version: 7, ParentID: "page-0", LinkOut: 2,
+		Section:        "Deployment",
 		VectorScoreRaw: 1,
 	}
 	if !reflect.DeepEqual(hits[0], want) {
@@ -80,7 +83,7 @@ func TestSearchVectorKeepsTieBreakOrder(t *testing.T) {
 		{ID: "1:000001", ChunkIndex: 1, Text: "second", ChunkHash: "c-2"},
 		{ID: "1:000000", ChunkIndex: 0, Text: "first", ChunkHash: "c-1"},
 	}
-	if _, _, err := UpsertDocumentWithChunks(context.Background(), database, doc, chunks, ""); err != nil {
+	if _, _, err := UpsertDocumentWithChunks(context.Background(), database, withSections(doc, chunks), chunks, ""); err != nil {
 		t.Fatalf("seed document: %v", err)
 	}
 	// Identical vectors mean identical scores, so only the chunk id breaks the tie.
@@ -107,7 +110,7 @@ func TestSearchVectorSkipsUndecodableVectors(t *testing.T) {
 		{ID: "1:000000", ChunkIndex: 0, Text: "good", ChunkHash: "c-1"},
 		{ID: "1:000001", ChunkIndex: 1, Text: "bad", ChunkHash: "c-2"},
 	}
-	if _, _, err := UpsertDocumentWithChunks(context.Background(), database, doc, chunks, ""); err != nil {
+	if _, _, err := UpsertDocumentWithChunks(context.Background(), database, withSections(doc, chunks), chunks, ""); err != nil {
 		t.Fatalf("seed document: %v", err)
 	}
 	seedVectorEntry(t, database, "1:000000", []float32{1, 0, 0, 0})
