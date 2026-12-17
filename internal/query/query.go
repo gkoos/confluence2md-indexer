@@ -56,20 +56,24 @@ type Request struct {
 }
 
 type Result struct {
-	Rank              int     `json:"rank"`
-	ChunkID           string  `json:"chunkId"`
-	DocumentID        string  `json:"documentId"`
-	PageID            string  `json:"pageId"`
-	Title             string  `json:"title"`
-	LocalPath         string  `json:"localPath"`
-	SpaceKey          string  `json:"spaceKey"`
-	SourceID          string  `json:"sourceId"`
-	SourceType        string  `json:"sourceType"`
-	SourceURL         string  `json:"sourceUrl"`
-	CanonicalURL      string  `json:"canonicalUrl,omitempty"`
-	ChunkText         string  `json:"chunkText"`
-	BaseChunkText     string  `json:"baseChunkText,omitempty"`
-	ChunkIndex        int     `json:"chunkIndex"`
+	Rank          int    `json:"rank"`
+	ChunkID       string `json:"chunkId"`
+	DocumentID    string `json:"documentId"`
+	PageID        string `json:"pageId"`
+	Title         string `json:"title"`
+	LocalPath     string `json:"localPath"`
+	SpaceKey      string `json:"spaceKey"`
+	SourceID      string `json:"sourceId"`
+	SourceType    string `json:"sourceType"`
+	SourceURL     string `json:"sourceUrl"`
+	CanonicalURL  string `json:"canonicalUrl,omitempty"`
+	ChunkText     string `json:"chunkText"`
+	BaseChunkText string `json:"baseChunkText,omitempty"`
+	ChunkIndex    int    `json:"chunkIndex"`
+	// Section is the heading breadcrumb of the chunk, omitted for text above the first
+	// heading; SectionIndex is the section to read whole for more context.
+	Section           string  `json:"section,omitempty"`
+	SectionIndex      int     `json:"sectionIndex"`
 	ContextStartIndex int     `json:"contextStartIndex,omitempty"`
 	ContextEndIndex   int     `json:"contextEndIndex,omitempty"`
 	ContextChunkCount int     `json:"contextChunkCount,omitempty"`
@@ -89,6 +93,9 @@ type Result struct {
 	// ChunkCount is how many of the page's chunks matched. It is set only in document
 	// grouping, where one result stands for the whole page.
 	ChunkCount int `json:"chunkCount,omitempty"`
+	// Metadata is the crawler metadata of the result's document; it is omitted when
+	// the crawler reported none.
+	Metadata db.DocumentMetadata `json:"metadata,omitzero"`
 }
 
 // Response is one query's output: the shaped, paginated results, the size of the shaped
@@ -354,6 +361,9 @@ func fuseWithCandidates(req Request, lexical, vector []db.Candidate) ([]Result, 
 			CanonicalURL: c.CanonicalURL,
 			ChunkText:    c.ChunkText,
 			ChunkIndex:   c.ChunkIndex,
+			Section:      c.Section,
+			SectionIndex: c.SectionIndex,
+			Metadata:     c.Metadata(),
 		}
 		if weight, ok := req.SourceWeights[c.SourceID]; ok && weight != 1 {
 			r.SourceWeight = weight

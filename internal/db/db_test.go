@@ -71,7 +71,7 @@ func TestUpsertDocumentWithChunksLifecycle(t *testing.T) {
 	}
 	chunks := []ChunkRecord{{ID: "1:000000", ChunkIndex: 0, Text: "hello", ChunkHash: "c1"}}
 
-	status, written, err := UpsertDocumentWithChunks(ctx, database, doc, chunks, "")
+	status, written, err := UpsertDocumentWithChunks(ctx, database, withSections(doc, chunks), chunks, "")
 	if err != nil {
 		t.Fatalf("insert doc: %v", err)
 	}
@@ -79,7 +79,7 @@ func TestUpsertDocumentWithChunksLifecycle(t *testing.T) {
 		t.Fatalf("unexpected insert status=%s written=%d", status, written)
 	}
 
-	status, written, err = UpsertDocumentWithChunks(ctx, database, doc, chunks, "")
+	status, written, err = UpsertDocumentWithChunks(ctx, database, withSections(doc, chunks), chunks, "")
 	if err != nil {
 		t.Fatalf("skip doc: %v", err)
 	}
@@ -89,7 +89,7 @@ func TestUpsertDocumentWithChunksLifecycle(t *testing.T) {
 
 	doc.ContentHash = "hash2"
 	chunks = []ChunkRecord{{ID: "1:000000", ChunkIndex: 0, Text: "updated", ChunkHash: "c2"}}
-	status, written, err = UpsertDocumentWithChunks(ctx, database, doc, chunks, "")
+	status, written, err = UpsertDocumentWithChunks(ctx, database, withSections(doc, chunks), chunks, "")
 	if err != nil {
 		t.Fatalf("update doc: %v", err)
 	}
@@ -155,6 +155,7 @@ func TestSearchLexicalAndVectorWithFilters(t *testing.T) {
 		SourceURL:      "https://example.test/1",
 		LastModifiedAt: "2026-01-10T00:00:00Z",
 		ContentHash:    "h1",
+		Sections:       []SectionRecord{{Text: "banana apple"}},
 	}, []ChunkRecord{{ID: "1:000000", ChunkIndex: 0, Text: "banana apple", ChunkHash: "c1"}}, "")
 	if err != nil {
 		t.Fatalf("seed doc 1: %v", err)
@@ -169,6 +170,7 @@ func TestSearchLexicalAndVectorWithFilters(t *testing.T) {
 		SourceURL:      "https://example.test/2",
 		LastModifiedAt: "2025-01-10T00:00:00Z",
 		ContentHash:    "h2",
+		Sections:       []SectionRecord{{Text: "grape orange"}},
 	}, []ChunkRecord{{ID: "2:000000", ChunkIndex: 0, Text: "grape orange", ChunkHash: "c2"}}, "")
 	if err != nil {
 		t.Fatalf("seed doc 2: %v", err)
@@ -245,7 +247,7 @@ func TestUpsertReembedsWhenIdentityChanges(t *testing.T) {
 	}
 	chunks := []ChunkRecord{{ID: "1:000000", ChunkIndex: 0, Text: "banana", ChunkHash: "c1"}}
 
-	status, _, err := UpsertDocumentWithChunks(ctx, database, doc, chunks, "identity-a")
+	status, _, err := UpsertDocumentWithChunks(ctx, database, withSections(doc, chunks), chunks, "identity-a")
 	if err != nil {
 		t.Fatalf("first upsert: %v", err)
 	}
@@ -267,7 +269,7 @@ func TestUpsertReembedsWhenIdentityChanges(t *testing.T) {
 		t.Fatalf("upsert embeddings: %v", err)
 	}
 
-	status, _, err = UpsertDocumentWithChunks(ctx, database, doc, chunks, "identity-a")
+	status, _, err = UpsertDocumentWithChunks(ctx, database, withSections(doc, chunks), chunks, "identity-a")
 	if err != nil {
 		t.Fatalf("second upsert: %v", err)
 	}
@@ -275,7 +277,7 @@ func TestUpsertReembedsWhenIdentityChanges(t *testing.T) {
 		t.Fatalf("expected skipped when content and identity both match, got %q", status)
 	}
 
-	status, _, err = UpsertDocumentWithChunks(ctx, database, doc, chunks, "identity-b")
+	status, _, err = UpsertDocumentWithChunks(ctx, database, withSections(doc, chunks), chunks, "identity-b")
 	if err != nil {
 		t.Fatalf("third upsert: %v", err)
 	}
@@ -283,7 +285,7 @@ func TestUpsertReembedsWhenIdentityChanges(t *testing.T) {
 		t.Fatalf("expected updated when the identity changed, got %q", status)
 	}
 
-	status, _, err = UpsertDocumentWithChunks(ctx, database, doc, chunks, "")
+	status, _, err = UpsertDocumentWithChunks(ctx, database, withSections(doc, chunks), chunks, "")
 	if err != nil {
 		t.Fatalf("fourth upsert: %v", err)
 	}
@@ -314,6 +316,7 @@ func TestFetchChunkWindow(t *testing.T) {
 		SourceURL:      "https://example.test/doc",
 		LastModifiedAt: "2026-01-01T00:00:00Z",
 		ContentHash:    "h-doc",
+		Sections:       []SectionRecord{{Text: "zero one two"}},
 	}, []ChunkRecord{
 		{ID: "doc:000000", ChunkIndex: 0, Text: "zero", ChunkHash: "c0"},
 		{ID: "doc:000001", ChunkIndex: 1, Text: "one", ChunkHash: "c1"},

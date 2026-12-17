@@ -24,7 +24,7 @@ func TestUpsertRefreshesMetadataWithoutRewritingChunks(t *testing.T) {
 		t.Fatalf("embed: %v", err)
 	}
 
-	status, _, err := UpsertDocumentWithChunks(ctx, database, doc, []ChunkRecord{chunk}, provider.Name())
+	status, _, err := UpsertDocumentWithChunks(ctx, database, withSections(doc, []ChunkRecord{chunk}), []ChunkRecord{chunk}, provider.Name())
 	if err != nil || status != "inserted" {
 		t.Fatalf("insert status = %q, err = %v, want inserted", status, err)
 	}
@@ -42,7 +42,7 @@ func TestUpsertRefreshesMetadataWithoutRewritingChunks(t *testing.T) {
 	updated.CreatedByName = "Ada Lovelace"
 	updated.MetadataHash = "m2"
 
-	status, written, err := UpsertDocumentWithChunks(ctx, database, updated, []ChunkRecord{chunk}, provider.Name())
+	status, written, err := UpsertDocumentWithChunks(ctx, database, withSections(updated, []ChunkRecord{chunk}), []ChunkRecord{chunk}, provider.Name())
 	if err != nil {
 		t.Fatalf("metadata update: %v", err)
 	}
@@ -88,11 +88,11 @@ func TestUpsertSkipsAnUnchangedDocument(t *testing.T) {
 	}
 	chunks := []ChunkRecord{{ID: "1:000000", ChunkIndex: 0, Text: "body", ChunkHash: "c1"}}
 
-	if _, _, err := UpsertDocumentWithChunks(ctx, database, doc, chunks, ""); err != nil {
+	if _, _, err := UpsertDocumentWithChunks(ctx, database, withSections(doc, chunks), chunks, ""); err != nil {
 		t.Fatalf("insert: %v", err)
 	}
 
-	status, written, err := UpsertDocumentWithChunks(ctx, database, doc, chunks, "")
+	status, written, err := UpsertDocumentWithChunks(ctx, database, withSections(doc, chunks), chunks, "")
 	if err != nil {
 		t.Fatalf("second upsert: %v", err)
 	}
@@ -108,6 +108,7 @@ func TestUpsertRewritesWhenTheTextChanges(t *testing.T) {
 	doc := DocumentRecord{
 		ID: "1", PageID: "1", Title: "Deployment", LocalPath: "a.md", SpaceKey: "OPS",
 		LastModifiedAt: "2026-05-20T10:00:00Z", ContentHash: "h1", MetadataHash: "m1",
+		Sections: []SectionRecord{{Text: "old body"}},
 	}
 	if _, _, err := UpsertDocumentWithChunks(ctx, database, doc, []ChunkRecord{
 		{ID: "1:000000", ChunkIndex: 0, Text: "old body", ChunkHash: "c1"},
@@ -116,9 +117,10 @@ func TestUpsertRewritesWhenTheTextChanges(t *testing.T) {
 	}
 
 	doc.ContentHash = "h2"
+	doc.Sections = []SectionRecord{{Text: "new body"}, {Index: 1, Text: "second chunk"}}
 	status, written, err := UpsertDocumentWithChunks(ctx, database, doc, []ChunkRecord{
 		{ID: "1:000000", ChunkIndex: 0, Text: "new body", ChunkHash: "c2"},
-		{ID: "1:000001", ChunkIndex: 1, Text: "second chunk", ChunkHash: "c3"},
+		{ID: "1:000001", ChunkIndex: 1, Text: "second chunk", ChunkHash: "c3", SectionIndex: 1},
 	}, "")
 	if err != nil {
 		t.Fatalf("rewrite: %v", err)
@@ -200,7 +202,7 @@ func TestUpsertRewritesWhenAHeaderFieldMoves(t *testing.T) {
 			chunk := ChunkRecord{ID: "1:000000", ChunkIndex: 0, Text: "rollback steps", ChunkHash: "c1"}
 			provider := embeddingtest.New(8)
 
-			if status, _, err := UpsertDocumentWithChunks(ctx, database, doc, []ChunkRecord{chunk}, provider.Name(), testCase.header); err != nil || status != "inserted" {
+			if status, _, err := UpsertDocumentWithChunks(ctx, database, withSections(doc, []ChunkRecord{chunk}), []ChunkRecord{chunk}, provider.Name(), testCase.header); err != nil || status != "inserted" {
 				t.Fatalf("insert status = %q, err = %v", status, err)
 			}
 			vectors, err := provider.Embed(ctx, embedding.KindDocument, []string{chunk.Text})
@@ -217,7 +219,7 @@ func TestUpsertRewritesWhenAHeaderFieldMoves(t *testing.T) {
 			testCase.mutate(&updated)
 			updated.MetadataHash = "m2"
 
-			status, written, err := UpsertDocumentWithChunks(ctx, database, updated, []ChunkRecord{chunk}, provider.Name(), testCase.header)
+			status, written, err := UpsertDocumentWithChunks(ctx, database, withSections(updated, []ChunkRecord{chunk}), []ChunkRecord{chunk}, provider.Name(), testCase.header)
 			if err != nil {
 				t.Fatalf("second upsert: %v", err)
 			}

@@ -30,7 +30,7 @@ func TestIndexProgressGoesToStderrAndLeavesStdoutAlone(t *testing.T) {
 	}
 
 	var events []map[string]any
-	for _, line := range strings.Split(stderr, "\n") {
+	for line := range strings.SplitSeq(stderr, "\n") {
 		if !strings.HasPrefix(line, "{") {
 			continue // the version line is the one line that is not an event
 		}

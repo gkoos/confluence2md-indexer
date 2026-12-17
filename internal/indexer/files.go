@@ -288,17 +288,8 @@ func loadFiles(ctx context.Context, source Source, chunkSize int, overlap int, o
 		}
 
 		docID := source.ID + "/" + file.RelPath
-		drafts := chunkSections(sections, chunkSize, overlap)
-		chunks := make([]ChunkInput, 0, len(drafts))
-		for i, draft := range drafts {
-			chunks = append(chunks, ChunkInput{
-				ID:         ChunkID(docID, i),
-				ChunkIndex: i,
-				Text:       draft.Text,
-				ChunkHash:  ContentHash(draft.Text),
-				Section:    draft.Section,
-			})
-		}
+		sections = storedSections(sections)
+		chunks := chunkInputs(docID, chunkSections(sections, chunkSize, overlap))
 
 		docs = append(docs, DocumentInput{
 			ID:          docID,
@@ -310,6 +301,8 @@ func loadFiles(ctx context.Context, source Source, chunkSize int, overlap int, o
 			ModifiedAt:  file.ModTime.UTC().Format(time.RFC3339),
 			ContentHash: ContentHash(clean),
 			Chunks:      chunks,
+			Content:     clean,
+			Sections:    sectionInputs(sections),
 		})
 	}
 
@@ -391,17 +384,12 @@ func loadExtracted(ctx context.Context, root *os.Root, source Source, file sourc
 		title = strings.TrimSuffix(path.Base(file.RelPath), path.Ext(file.RelPath))
 	}
 
-	drafts := chunkSections(sections, chunkSize, overlap)
-	chunks := make([]ChunkInput, 0, len(drafts))
-	for i, draft := range drafts {
-		chunks = append(chunks, ChunkInput{
-			ID:         ChunkID(docID, i),
-			ChunkIndex: i,
-			Text:       draft.Text,
-			ChunkHash:  ContentHash(draft.Text),
-			Section:    draft.Section,
-		})
-	}
+	// The hash keeps covering every extracted section, so dropping the empty ones for
+	// storage does not change when a document counts as modified.
+	stored := storedSections(sections)
+
+	drafts := chunkSections(stored, chunkSize, overlap)
+	chunks := chunkInputs(docID, drafts)
 
 	outcome := extractedOutcome{}
 	if result.Partial != nil {
@@ -421,6 +409,8 @@ func loadExtracted(ctx context.Context, root *os.Root, source Source, file sourc
 		ModifiedAt:  modifiedAt,
 		ContentHash: sectionsHash(sections),
 		Chunks:      chunks,
+		Content:     joinSections(stored),
+		Sections:    sectionInputs(stored),
 	}, outcome, nil
 }
 
@@ -541,7 +531,7 @@ func isText(content []byte) bool {
 // firstHeading returns the title of the first heading outside a fenced code block.
 func firstHeading(content string) string {
 	fence := &fenceTracker{}
-	for _, line := range strings.Split(content, "\n") {
+	for line := range strings.SplitSeq(content, "\n") {
 		if fence.observe(line) || fence.open() {
 			continue
 		}

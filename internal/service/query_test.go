@@ -33,6 +33,7 @@ func TestQueryReturnsResults(t *testing.T) {
 		SourceURL:      "https://example.test/p1",
 		LastModifiedAt: "2026-01-01T00:00:00Z",
 		ContentHash:    "h1",
+		Sections:       []db.SectionRecord{{Text: "banana text"}},
 	}, []db.ChunkRecord{{ID: "p1:000000", ChunkIndex: 0, Text: "banana text", ChunkHash: "c1"}}, "")
 	if err != nil {
 		t.Fatalf("seed doc: %v", err)
@@ -94,6 +95,7 @@ func TestQueryParityWithPublicAPI(t *testing.T) {
 		SourceURL:      "https://example.test/p1",
 		LastModifiedAt: "2026-01-01T00:00:00Z",
 		ContentHash:    "h1",
+		Sections:       []db.SectionRecord{{Text: "banana text"}},
 	}, []db.ChunkRecord{{ID: "p1:000000", ChunkIndex: 0, Text: "banana text", ChunkHash: "c1"}}, "")
 	if err != nil {
 		t.Fatalf("seed doc: %v", err)

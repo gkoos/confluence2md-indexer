@@ -109,8 +109,13 @@ confluence2md-indexer query --q text
   [--embedding-timeout dur] [--embedding-max-retries N]
   [--embedding-auth-header name] [--embedding-auth-scheme scheme] [--embedding-path path]
 confluence2md-indexer stats [--db path] [--config file] [--json] [--fail-if-stale]
+confluence2md-indexer document --id documentId [--section N] [--db path] [--config file] [--json]
 confluence2md-indexer --version
 ```
+
+`document` prints a stored document's full text, as it was before chunking, and its
+sections. `--section N` prints one whole section instead; `N` is a query result's
+`sectionIndex`. A missing document or section exits 2.
 
 Use `--embedding list` to print the available providers. Index and query must be
 given the same embedding settings; see [docs/embedding-providers.md](docs/embedding-providers.md).

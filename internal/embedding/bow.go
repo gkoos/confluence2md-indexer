@@ -154,7 +154,7 @@ or other our out should so some such than that the their them then there these t
 was we were what when where which who will with would you your`
 
 	stopwords := make(map[string]struct{})
-	for _, word := range strings.Fields(words) {
+	for word := range strings.FieldsSeq(words) {
 		stopwords[word] = struct{}{}
 	}
 	return stopwords

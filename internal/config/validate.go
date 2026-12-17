@@ -3,6 +3,7 @@ package config
 import (
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/gkoos/confluence2md-indexer/internal/embedding"
@@ -133,10 +134,8 @@ func validateChoice(key string, value *string, allowed []string) error {
 	}
 
 	trimmed := strings.TrimSpace(*value)
-	for _, candidate := range allowed {
-		if trimmed == candidate {
-			return nil
-		}
+	if slices.Contains(allowed, trimmed) {
+		return nil
 	}
 
 	return fmt.Errorf("%s must be one of: %s (got %q)", key, strings.Join(allowed, ", "), *value)

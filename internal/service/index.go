@@ -237,6 +237,11 @@ func Index(ctx context.Context, req IndexRequest) (*IndexResponse, error) {
 			LinkOut:        doc.Metadata.LinkOut,
 			Attachments:    doc.Metadata.Attachments,
 			Comments:       doc.Metadata.Comments,
+			Content:        doc.Content,
+			Sections:       make([]db.SectionRecord, 0, len(doc.Sections)),
+		}
+		for _, section := range doc.Sections {
+			docRecord.Sections = append(docRecord.Sections, db.SectionRecord{Index: section.Index, Breadcrumb: section.Breadcrumb, Text: section.Text})
 		}
 		chunkRecords := make([]db.ChunkRecord, 0, len(doc.Chunks))
 		chunkTexts := make([]string, 0, len(doc.Chunks))
@@ -248,7 +253,8 @@ func Index(ctx context.Context, req IndexRequest) (*IndexResponse, error) {
 				ChunkHash:  ch.ChunkHash,
 				// The breadcrumb is what the full-text index weights as the section
 				// column; without it a chunk cannot be found by an ancestor heading.
-				Section: ch.Section,
+				Section:      ch.Section,
+				SectionIndex: ch.SectionIndex,
 			})
 			chunkTexts = append(chunkTexts, embedding.DocumentText(embOptions.Context, embedding.ContextFields{
 				Title:   doc.Title,

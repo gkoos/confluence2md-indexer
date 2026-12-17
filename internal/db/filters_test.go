@@ -11,8 +11,6 @@ import (
 	"github.com/gkoos/confluence2md-indexer/internal/embedding/embeddingtest"
 )
 
-func intPointer(value int) *int { return &value }
-
 // seedFilterCorpus stores three documents that differ in every metadata filter the
 // query layer exposes.
 func seedFilterCorpus(t *testing.T, database *sql.DB) {
@@ -71,8 +69,8 @@ func TestSearchLexicalNarrowsByMetadata(t *testing.T) {
 		"author either role": {SearchFilters{Author: "ada lovelace"}, []string{"1", "2", "3"}},
 		"created by":         {SearchFilters{CreatedBy: "grace hopper"}, []string{"2"}},
 		"modified by":        {SearchFilters{ModifiedBy: "grace hopper"}, []string{"3"}},
-		"depth at least one": {SearchFilters{DepthMin: intPointer(1)}, []string{"2", "3"}},
-		"depth at most one":  {SearchFilters{DepthMax: intPointer(1)}, []string{"1", "2"}},
+		"depth at least one": {SearchFilters{DepthMin: new(1)}, []string{"2", "3"}},
+		"depth at most one":  {SearchFilters{DepthMax: new(1)}, []string{"1", "2"}},
 		"seed only":          {SearchFilters{SeedOnly: true}, []string{"1"}},
 		"has attachments":    {SearchFilters{HasAttachments: true}, []string{"1", "3"}},
 		"updated since":      {SearchFilters{UpdatedSince: "2026-01-01T00:00:00Z"}, []string{"1", "3"}},
@@ -133,7 +131,7 @@ func TestSearchVectorNarrowsByMetadata(t *testing.T) {
 		"author":      {SearchFilters{Author: "Grace Hopper"}, []string{"2", "3"}},
 		"seed only":   {SearchFilters{SeedOnly: true}, []string{"1"}},
 		"host":        {SearchFilters{Host: "b.test"}, []string{"3"}},
-		"depth range": {SearchFilters{DepthMin: intPointer(1), DepthMax: intPointer(1)}, []string{"2"}},
+		"depth range": {SearchFilters{DepthMin: new(1), DepthMax: new(1)}, []string{"2"}},
 		"parent":      {SearchFilters{ParentID: "1"}, []string{"2"}},
 		"parent leaf": {SearchFilters{ParentID: "3"}, []string{}},
 	}

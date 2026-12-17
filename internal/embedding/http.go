@@ -163,10 +163,7 @@ func backoffDelay(attempt int, retryAfter time.Duration) time.Duration {
 		return min(retryAfter, retryMaxDelay)
 	}
 
-	delay := retryBaseDelay << attempt
-	if delay > retryMaxDelay {
-		delay = retryMaxDelay
-	}
+	delay := min(retryBaseDelay<<attempt, retryMaxDelay)
 	half := delay / 2
 	if half <= 0 {
 		return delay

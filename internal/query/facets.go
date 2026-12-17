@@ -2,6 +2,7 @@ package query
 
 import (
 	"fmt"
+	"slices"
 	"sort"
 	"strings"
 
@@ -36,7 +37,7 @@ func ParseFacets(list string) ([]string, error) {
 	dimensions := make([]string, 0, len(FacetDimensions))
 	seen := make(map[string]bool, len(FacetDimensions))
 
-	for _, raw := range strings.Split(list, ",") {
+	for raw := range strings.SplitSeq(list, ",") {
 		dimension := strings.ToLower(strings.TrimSpace(raw))
 		if dimension == "" {
 			continue
@@ -56,13 +57,7 @@ func ParseFacets(list string) ([]string, error) {
 }
 
 func isFacetDimension(dimension string) bool {
-	for _, available := range FacetDimensions {
-		if dimension == available {
-			return true
-		}
-	}
-
-	return false
+	return slices.Contains(FacetDimensions, dimension)
 }
 
 // buildFacets counts the documents behind each requested dimension. The counts describe

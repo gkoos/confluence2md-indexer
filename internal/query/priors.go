@@ -3,6 +3,7 @@ package query
 import (
 	"fmt"
 	"math"
+	"slices"
 	"strings"
 	"time"
 
@@ -54,7 +55,7 @@ func ParsePriors(list string) ([]Prior, error) {
 	seen := make(map[Prior]bool, len(AvailablePriors()))
 	priors := make([]Prior, 0, len(AvailablePriors()))
 
-	for _, raw := range strings.Split(list, ",") {
+	for raw := range strings.SplitSeq(list, ",") {
 		name := strings.ToLower(strings.TrimSpace(raw))
 		if name == "" {
 			continue
@@ -76,13 +77,7 @@ func ParsePriors(list string) ([]Prior, error) {
 }
 
 func isKnownPrior(prior Prior) bool {
-	for _, available := range AvailablePriors() {
-		if string(prior) == available {
-			return true
-		}
-	}
-
-	return false
+	return slices.Contains(AvailablePriors(), string(prior))
 }
 
 // PriorConfig carries the priors to apply and the knobs that shape them.
@@ -168,10 +163,7 @@ func recencyValue(lastModifiedAt string, now time.Time, halfLife time.Duration) 
 		return 0
 	}
 
-	age := now.Sub(modified)
-	if age < 0 {
-		age = 0
-	}
+	age := max(now.Sub(modified), 0)
 
 	return 1 / (1 + age.Hours()/halfLife.Hours())
 }

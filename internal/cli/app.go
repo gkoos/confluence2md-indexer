@@ -84,6 +84,8 @@ func (a *App) Run(args []string) int {
 		return a.runQuery(args[1:])
 	case "stats":
 		return a.runStats(args[1:])
+	case "document":
+		return a.runDocument(args[1:])
 	default:
 		fmt.Fprintf(os.Stderr, "unknown subcommand: %s\n\n", args[0])
 		a.printUsage(os.Stderr)
@@ -1152,6 +1154,7 @@ func (a *App) printUsage(out *os.File) {
 	_, _ = fmt.Fprintln(out, "  confluence2md-indexer index --remove-source id --db path [--config file] [--json]")
 	_, _ = fmt.Fprintln(out, "  confluence2md-indexer query --q text [--db path] [--config file] [--mode hybrid|lexical|vector] [--fusion weighted|rrf] [--offset N] [--limit N] [--json] [--explain] [--lexical-only]")
 	_, _ = fmt.Fprintln(out, "  confluence2md-indexer stats [--db path] [--config file] [--json]")
+	_, _ = fmt.Fprintln(out, "  confluence2md-indexer document --id documentId [--section N] [--db path] [--config file] [--json]")
 	_, _ = fmt.Fprintln(out, "  confluence2md-indexer --version")
 	_, _ = fmt.Fprintln(out, "  confluence2md-indexer help")
 	_, _ = fmt.Fprintln(out)

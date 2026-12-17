@@ -121,7 +121,7 @@ func seedVectorBenchmark(b *testing.B, chunks, dim int) (*sql.DB, []float32) {
 			b.Fatalf("insert document: %v", err)
 		}
 
-		for index := 0; index < benchChunksPerDocument; index++ {
+		for index := range benchChunksPerDocument {
 			chunkID := fmt.Sprintf("%s:%06d", documentID, index)
 			if _, err := tx.ExecContext(ctx, insertChunk, chunkID, documentID, index, text, "bench-hash", benchTimestamp); err != nil {
 				b.Fatalf("insert chunk %s: %v", chunkID, err)

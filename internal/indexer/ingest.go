@@ -51,6 +51,10 @@ type DocumentInput struct {
 	ContentHash string
 	Metadata    Metadata
 	Chunks      []ChunkInput
+	// Content is the document text before chunking, and Sections its parts in order;
+	// both are stored so a reader never has to stitch chunks back together.
+	Content  string
+	Sections []SectionInput
 	// Unchanged marks a document the store already holds at this modification time. It
 	// carries only identity: the file was not read, so there are no chunks, and the index
 	// run keeps what is stored instead of writing it.
@@ -116,8 +120,17 @@ type ChunkInput struct {
 	ChunkHash  string
 	// Section is the heading breadcrumb the chunk sits under, for example
 	// "Deployment > Rollback"; it is indexed for matching and is empty for text
-	// above the first heading.
-	Section string
+	// above the first heading. SectionIndex is the stored section holding it.
+	Section      string
+	SectionIndex int
+}
+
+// SectionInput is one heading-delimited part of a document, kept whole. Index is
+// zero-based in document order; breadcrumbs may repeat.
+type SectionInput struct {
+	Index      int
+	Breadcrumb string
+	Text       string
 }
 
 // LoadDocuments returns just the documents, for callers that do not track crawl
@@ -206,7 +219,7 @@ func loadCorpus(source Source, chunkSize int, overlap int) (Corpus, error) {
 
 		raw := string(contentBytes)
 		clean := normalizeContent(stripFrontMatter(raw))
-		sections := splitSections(clean)
+		sections := storedSections(splitSections(clean))
 		drafts := chunkSections(sections, chunkSize, overlap)
 
 		docID := pageID
@@ -214,16 +227,7 @@ func loadCorpus(source Source, chunkSize int, overlap int) (Corpus, error) {
 			docID = source.ID + "/" + pageID
 		}
 
-		chunks := make([]ChunkInput, 0, len(drafts))
-		for i, draft := range drafts {
-			chunks = append(chunks, ChunkInput{
-				ID:         ChunkID(docID, i),
-				ChunkIndex: i,
-				Text:       draft.Text,
-				ChunkHash:  ContentHash(draft.Text),
-				Section:    draft.Section,
-			})
-		}
+		chunks := chunkInputs(docID, drafts)
 
 		docs = append(docs, DocumentInput{
 			ID:          docID,
@@ -238,6 +242,8 @@ func loadCorpus(source Source, chunkSize int, overlap int) (Corpus, error) {
 			ContentHash: ContentHash(clean),
 			Metadata:    mergePageMetadata(pageID, page, parseFrontMatter(raw), seeds),
 			Chunks:      chunks,
+			Content:     clean,
+			Sections:    sectionInputs(sections),
 		})
 	}
 
@@ -352,10 +358,11 @@ type contentSection struct {
 }
 
 // chunkDraft is one chunk before it is stored, carrying the breadcrumb of the
-// section it came from.
+// section it came from and that section's position.
 type chunkDraft struct {
-	Text    string
-	Section string
+	Text         string
+	Section      string
+	SectionIndex int
 }
 
 // heading is one entry of the heading stack a breadcrumb is built from.
@@ -551,6 +558,59 @@ func breadcrumbOf(stack []heading) string {
 	return strings.Join(titles, " > ")
 }
 
+// storedSections drops the sections that hold no text, so the remaining positions are the
+// section indexes chunks refer to and every stored section has content.
+func storedSections(sections []contentSection) []contentSection {
+	kept := make([]contentSection, 0, len(sections))
+	for _, section := range sections {
+		if text := strings.TrimSpace(section.Text); text != "" {
+			kept = append(kept, contentSection{Text: text, Breadcrumb: section.Breadcrumb})
+		}
+	}
+
+	return kept
+}
+
+// sectionInputs numbers stored sections in document order.
+func sectionInputs(sections []contentSection) []SectionInput {
+	out := make([]SectionInput, 0, len(sections))
+	for i, section := range sections {
+		out = append(out, SectionInput{Index: i, Breadcrumb: section.Breadcrumb, Text: section.Text})
+	}
+
+	return out
+}
+
+// joinSections is the content of a document that has no text outside its sections, such
+// as one an extractor read.
+func joinSections(sections []contentSection) string {
+	texts := make([]string, 0, len(sections))
+	for _, section := range sections {
+		texts = append(texts, section.Text)
+	}
+
+	return strings.Join(texts, "\n\n")
+}
+
+// chunkInputs numbers a document's chunk drafts and gives each its id and hash.
+func chunkInputs(docID string, drafts []chunkDraft) []ChunkInput {
+	chunks := make([]ChunkInput, 0, len(drafts))
+	for i, draft := range drafts {
+		chunks = append(chunks, ChunkInput{
+			ID:           ChunkID(docID, i),
+			ChunkIndex:   i,
+			Text:         draft.Text,
+			ChunkHash:    ContentHash(draft.Text),
+			Section:      draft.Section,
+			SectionIndex: draft.SectionIndex,
+		})
+	}
+
+	return chunks
+}
+
+// chunkSections splits sections into chunks. A chunk's SectionIndex is the position of its
+// section in the slice, so callers pass the list storedSections returned.
 func chunkSections(sections []contentSection, chunkSize int, overlap int) []chunkDraft {
 	if len(sections) == 0 {
 		return nil
@@ -562,21 +622,21 @@ func chunkSections(sections []contentSection, chunkSize int, overlap int) []chun
 		step = chunkSize
 	}
 
-	for _, section := range sections {
+	for index, section := range sections {
 		text := strings.TrimSpace(section.Text)
 		if text == "" {
 			continue
 		}
 		runes := []rune(text)
 		if len(runes) <= chunkSize {
-			out = append(out, chunkDraft{Text: text, Section: section.Breadcrumb})
+			out = append(out, chunkDraft{Text: text, Section: section.Breadcrumb, SectionIndex: index})
 			continue
 		}
 		for start := 0; start < len(runes); start += step {
 			end := min(start+chunkSize, len(runes))
 			chunk := strings.TrimSpace(string(runes[start:end]))
 			if chunk != "" {
-				out = append(out, chunkDraft{Text: chunk, Section: section.Breadcrumb})
+				out = append(out, chunkDraft{Text: chunk, Section: section.Breadcrumb, SectionIndex: index})
 			}
 			if end == len(runes) {
 				break

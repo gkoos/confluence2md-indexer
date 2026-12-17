@@ -141,7 +141,7 @@ func (e *Extractor) Extract(ctx context.Context, r io.ReaderAt, size int64) (res
 	pages := doc.Pages()
 	sections := make([]extract.Section, 0, pages)
 	failed := 0
-	for i := 0; i < pages; i++ {
+	for i := range pages {
 		if err := ctx.Err(); err != nil {
 			return extract.Result{}, err
 		}

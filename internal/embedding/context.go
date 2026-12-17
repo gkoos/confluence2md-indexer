@@ -2,6 +2,7 @@ package embedding
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 )
 
@@ -54,24 +55,12 @@ func NormalizeContext(values []string) ([]string, error) {
 }
 
 func isContextDimension(dimension string) bool {
-	for _, available := range AvailableContext {
-		if dimension == available {
-			return true
-		}
-	}
-
-	return false
+	return slices.Contains(AvailableContext, dimension)
 }
 
 // HasContext reports whether a selection includes one dimension.
 func HasContext(selection []string, dimension string) bool {
-	for _, selected := range selection {
-		if selected == dimension {
-			return true
-		}
-	}
-
-	return false
+	return slices.Contains(selection, dimension)
 }
 
 // ContextFields holds the document metadata a context header can carry. Empty fields

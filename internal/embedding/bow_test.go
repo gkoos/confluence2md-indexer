@@ -46,7 +46,7 @@ func TestBowVectorsAreDeterministic(t *testing.T) {
 
 	// Map iteration order is randomised, so repeated calls catch any
 	// accumulation that is not sorted first.
-	for iteration := 0; iteration < 50; iteration++ {
+	for iteration := range 50 {
 		next, err := provider.Embed(context.Background(), KindDocument, []string{text})
 		if err != nil {
 			t.Fatalf("embed failed: %v", err)

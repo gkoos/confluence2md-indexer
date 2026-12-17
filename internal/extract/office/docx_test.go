@@ -332,7 +332,7 @@ func TestArchiveWithTooManyEntriesIsRejected(t *testing.T) {
 	lowerLimits(t, func() { limits.entries = 5 })
 
 	parts := []officetest.Part{{Name: "_rels/.rels", Body: officetest.Relationships([2]string{"officeDocument", "word/document.xml"})}}
-	for i := 0; i < 10; i++ {
+	for i := range 10 {
 		parts = append(parts, officetest.Part{Name: fmt.Sprintf("extra/%d.txt", i), Body: "x"})
 	}
 
@@ -366,7 +366,7 @@ func TestArchiveThatExpandsBeyondWhatItDeclaresIsRejected(t *testing.T) {
 	}
 	_, _ = deflater.Write([]byte(`<w:document ` + officetest.WordNamespaces + `><w:body>`))
 	chunk := []byte(strings.Repeat("<w:p/>", 10000))
-	for i := 0; i < 300; i++ {
+	for range 300 {
 		_, _ = deflater.Write(chunk)
 	}
 	_ = deflater.Close()

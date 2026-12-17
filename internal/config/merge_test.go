@@ -6,10 +6,6 @@ import (
 	"github.com/gkoos/confluence2md-indexer/internal/embedding"
 )
 
-func stringPointer(value string) *string { return &value }
-
-func intPointer(value int) *int { return &value }
-
 // flagLayer and envLayer build layers with the given values marked present, in the
 // way the CLI does when a flag was passed or an environment variable was set.
 func flagLayer(options embedding.Options, present embedding.Present) embedding.Layer {
@@ -42,10 +38,10 @@ func TestMergeEmbeddingWithoutLayersUsesDefaults(t *testing.T) {
 
 func TestMergeEmbeddingTakesEachFieldFromItsHighestLayer(t *testing.T) {
 	file := File{Embedding: &Embedding{
-		Provider:  stringPointer("openai-compatible"),
-		Model:     stringPointer("file-model"),
-		BaseURL:   stringPointer("https://file.test/v1"),
-		Dimension: intPointer(1024),
+		Provider:  new("openai-compatible"),
+		Model:     new("file-model"),
+		BaseURL:   new("https://file.test/v1"),
+		Dimension: new(1024),
 	}}
 
 	got := MergeEmbedding(
@@ -69,7 +65,7 @@ func TestMergeEmbeddingTakesEachFieldFromItsHighestLayer(t *testing.T) {
 }
 
 func TestMergeEmbeddingFlagBeatsEnvironmentAndFile(t *testing.T) {
-	file := File{Embedding: &Embedding{Provider: stringPointer("bow-local")}}
+	file := File{Embedding: &Embedding{Provider: new("bow-local")}}
 
 	got := MergeEmbedding(
 		flagLayer(embedding.Options{Provider: "openai"}, embedding.Present{Provider: true}),
@@ -86,7 +82,7 @@ func TestMergeEmbeddingFlagBeatsEnvironmentAndFile(t *testing.T) {
 }
 
 func TestMergeEmbeddingTakesProviderSourceFromTheWinningLayer(t *testing.T) {
-	file := File{Embedding: &Embedding{Model: stringPointer("file-model")}}
+	file := File{Embedding: &Embedding{Model: new("file-model")}}
 
 	got := MergeEmbedding(
 		flagLayer(embedding.Options{}, embedding.Present{}),
@@ -104,8 +100,8 @@ func TestMergeEmbeddingTakesProviderSourceFromTheWinningLayer(t *testing.T) {
 
 func TestMergeEmbeddingPresenceBeatsAnEmptyValue(t *testing.T) {
 	file := File{Embedding: &Embedding{
-		Provider: stringPointer("bow-local"),
-		Model:    stringPointer("file-model"),
+		Provider: new("bow-local"),
+		Model:    new("file-model"),
 	}}
 
 	// A flag that sets an empty model clears the configured one.
@@ -124,7 +120,7 @@ func TestMergeEmbeddingPresenceBeatsAnEmptyValue(t *testing.T) {
 }
 
 func TestMergeEmbeddingNormalizesProvider(t *testing.T) {
-	file := File{Embedding: &Embedding{Provider: stringPointer("  BOW-Local  ")}}
+	file := File{Embedding: &Embedding{Provider: new("  BOW-Local  ")}}
 
 	got := MergeEmbedding(
 		flagLayer(embedding.Options{}, embedding.Present{}),

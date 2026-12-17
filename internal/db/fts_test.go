@@ -129,7 +129,7 @@ func TestSearchLexicalRanksTitleMatchesFirst(t *testing.T) {
 func seedSearchDocument(t *testing.T, database *sql.DB, doc DocumentRecord, chunk ChunkRecord) {
 	t.Helper()
 
-	if _, _, err := UpsertDocumentWithChunks(context.Background(), database, doc, []ChunkRecord{chunk}, ""); err != nil {
+	if _, _, err := UpsertDocumentWithChunks(context.Background(), database, withSections(doc, []ChunkRecord{chunk}), []ChunkRecord{chunk}, ""); err != nil {
 		t.Fatalf("seed document %s: %v", doc.ID, err)
 	}
 }

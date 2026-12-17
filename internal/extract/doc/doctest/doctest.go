@@ -42,7 +42,7 @@ func CFB(streams ...Stream) []byte {
 			first := len(miniFAT)
 			miniStart[i] = uint32(first)
 			count := ceil(len(s.Data), miniSize)
-			for j := 0; j < count; j++ {
+			for j := range count {
 				if j == count-1 {
 					miniFAT = append(miniFAT, endMark)
 				} else {
@@ -84,7 +84,7 @@ func CFB(streams ...Stream) []byte {
 		if count == 0 {
 			return endMark
 		}
-		for i := 0; i < count; i++ {
+		for i := range count {
 			if i == count-1 {
 				fat[start+i] = endMark
 			} else {
@@ -140,7 +140,7 @@ func CFB(streams ...Stream) []byte {
 		binary.LittleEndian.PutUint32(header[0x44:], endMark)
 	}
 	binary.LittleEndian.PutUint32(header[0x48:], uint32(difs))
-	for i := 0; i < 109; i++ {
+	for i := range 109 {
 		id := uint32(freeMark)
 		if i < fats {
 			id = uint32(i)
@@ -150,7 +150,7 @@ func CFB(streams ...Stream) []byte {
 
 	for d := 0; d < difs; d++ {
 		sector := make([]byte, sectorSize)
-		for j := 0; j < sectorSize/4; j++ {
+		for j := range sectorSize / 4 {
 			id := uint32(freeMark)
 			if j < sectorSize/4-1 {
 				if n := 109 + d*(sectorSize/4-1) + j; n < fats {

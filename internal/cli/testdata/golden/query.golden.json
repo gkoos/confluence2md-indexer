@@ -36,8 +36,13 @@
       "fusion": "weighted",
       "lexicalScore": 1,
       "localPath": "page-1001.md",
+      "metadata": {
+        "lastModifiedAt": "2026-02-10T10:00:00Z"
+      },
       "pageId": "1001",
       "rank": 1,
+      "section": "Golden Apple Page",
+      "sectionIndex": 0,
       "sourceId": "default",
       "sourceType": "confluence",
       "sourceUrl": "https://example.test/pages/1001",
