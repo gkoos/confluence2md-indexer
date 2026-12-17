@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.6.0](https://github.com/gkoos/eris/compare/v1.5.0...v1.6.0) (2026-12-17)
+
+
+### Features
+
+* rename project to Eris ([#87](https://github.com/gkoos/eris/issues/87)) ([e2642c5](https://github.com/gkoos/eris/commit/e2642c5b3d350ea734ad5d59dcb8aaccc95751db))
+
 ## [1.5.0](https://github.com/gkoos/confluence2md-indexer/compare/v1.4.1...v1.5.0) (2026-12-17)
 
 
