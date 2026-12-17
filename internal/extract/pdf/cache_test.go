@@ -33,7 +33,7 @@ func TestTheCompiledModuleIsKeptInTheUserCacheFolder(t *testing.T) {
 		t.Fatal("no cache")
 	}
 
-	dir := filepath.Join(base, "confluence2md-indexer", "wasm")
+	dir := filepath.Join(base, "eris", "wasm")
 	info, err := os.Stat(dir)
 	if err != nil || !info.IsDir() {
 		t.Fatalf("stat %s: %v, want the cache folder created", dir, err)

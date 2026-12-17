@@ -3,7 +3,7 @@ package office
 import (
 	"strings"
 
-	"github.com/gkoos/confluence2md-indexer/internal/extract"
+	"github.com/gkoos/eris/internal/extract"
 )
 
 // outline turns a stream of headings and lines into sections, the way the Markdown reader

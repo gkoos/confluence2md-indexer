@@ -149,7 +149,7 @@ is_seed, link_in, link_out, attachment_count, comment_count, source_id, source_t
 const schemaVersion = 3
 
 // rebuildHint is the command that fixes every schema mismatch.
-const rebuildHint = "confluence2md-indexer index <folder> --rebuild"
+const rebuildHint = "eris index <folder> --rebuild"
 
 // ftsBM25Weights weights the chunks_fts columns for ranking. The first entry
 // belongs to the UNINDEXED chunk_id column and is ignored by SQLite: chunk text
@@ -628,7 +628,7 @@ func Verify(ctx context.Context, database *sql.DB) error {
 	}
 
 	if version == 0 && tables == 0 {
-		return fmt.Errorf("this file holds no index yet; build one with: confluence2md-indexer index <folder>")
+		return fmt.Errorf("this file holds no index yet; build one with: eris index <folder>")
 	}
 
 	return schemaRefusalError(version)
@@ -660,7 +660,7 @@ func tableCount(ctx context.Context, database *sql.DB) (int, error) {
 func schemaRefusalError(version int) error {
 	if version > schemaVersion {
 		return fmt.Errorf(
-			"database schema %d is newer than the schema this build writes (%d); upgrade confluence2md-indexer",
+			"database schema %d is newer than the schema this build writes (%d); upgrade eris",
 			version, schemaVersion,
 		)
 	}

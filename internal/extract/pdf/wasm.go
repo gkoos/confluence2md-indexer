@@ -21,7 +21,7 @@ import (
 	"github.com/tetratelabs/wazero/api"
 	"github.com/tetratelabs/wazero/experimental"
 
-	"github.com/gkoos/confluence2md-indexer/internal/extract"
+	"github.com/gkoos/eris/internal/extract"
 )
 
 // compiled keeps the compiled module for the life of the process, so a runtime started again
@@ -49,7 +49,7 @@ func compilationCache() wazero.CompilationCache {
 // spares a runtime that is started again after a timeout.
 func openCompilationCache() wazero.CompilationCache {
 	if base, err := userCacheDir(); err == nil {
-		dir := filepath.Join(base, "confluence2md-indexer", "wasm")
+		dir := filepath.Join(base, "eris", "wasm")
 		if err := os.MkdirAll(dir, 0o700); err == nil {
 			if cache, err := wazero.NewCompilationCacheWithDir(dir); err == nil {
 				return cache

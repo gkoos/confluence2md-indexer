@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gkoos/confluence2md-indexer/internal/extract"
+	"github.com/gkoos/eris/internal/extract"
 )
 
 // stubFormat reads the made-up ".stub" type: "breadcrumb|text" lines, with "ENCRYPTED" and

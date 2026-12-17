@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gkoos/confluence2md-indexer/internal/db"
+	"github.com/gkoos/eris/internal/db"
 )
 
 func TestEvaluateFreshness(t *testing.T) {
@@ -48,7 +48,7 @@ func TestEvaluateFreshness(t *testing.T) {
 			if freshness.Stale != testCase.stale {
 				t.Fatalf("stale = %t, want %t", freshness.Stale, testCase.stale)
 			}
-			err = StaleError(testCase.snapshot, "confluence2md-indexer index ./output --db ./index.db")
+			err = StaleError(testCase.snapshot, "eris index ./output --db ./index.db")
 			if (err != nil) != testCase.stale {
 				t.Fatalf("err = %v, want a failure only when stale", err)
 			}
@@ -61,7 +61,7 @@ func TestStaleErrorNamesTheTimestampsAndTheGivenCommand(t *testing.T) {
 		CompletedAt: "2026-09-20T19:04:14Z",
 		IndexedAt:   "2026-09-20T19:04:13.5Z",
 	}
-	command := "confluence2md-indexer index '/srv/in put' --db '/srv/state/index.db'"
+	command := "eris index '/srv/in put' --db '/srv/state/index.db'"
 
 	err := StaleError(snapshot, command)
 	if err == nil {
@@ -89,7 +89,7 @@ func TestStaleErrorFallsBackWithoutACommand(t *testing.T) {
 	}
 
 	err := StaleError(snapshot, "  ")
-	if err == nil || !strings.Contains(err.Error(), "confluence2md-indexer index <folder>") {
+	if err == nil || !strings.Contains(err.Error(), "eris index <folder>") {
 		t.Fatalf("error = %v, want the fallback command", err)
 	}
 }

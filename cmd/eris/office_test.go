@@ -6,8 +6,8 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/gkoos/confluence2md-indexer/internal/extract/doc/doctest"
-	"github.com/gkoos/confluence2md-indexer/internal/extract/office/officetest"
+	"github.com/gkoos/eris/internal/extract/doc/doctest"
+	"github.com/gkoos/eris/internal/extract/office/officetest"
 )
 
 // TestTheCommandIndexesEveryOfficeFormat goes through the wiring the released binary has: the

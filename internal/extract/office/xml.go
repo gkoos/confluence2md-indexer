@@ -8,7 +8,7 @@ import (
 	"io"
 	"strings"
 
-	"github.com/gkoos/confluence2md-indexer/internal/extract"
+	"github.com/gkoos/eris/internal/extract"
 )
 
 // maxDepth is how deeply elements may nest. Real documents stay far below it; a file built to

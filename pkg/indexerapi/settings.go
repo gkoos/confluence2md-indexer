@@ -5,9 +5,9 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/gkoos/confluence2md-indexer/internal/config"
-	"github.com/gkoos/confluence2md-indexer/internal/embedding"
-	"github.com/gkoos/confluence2md-indexer/internal/query"
+	"github.com/gkoos/eris/internal/config"
+	"github.com/gkoos/eris/internal/embedding"
+	"github.com/gkoos/eris/internal/query"
 )
 
 type EmbeddingOptions = embedding.Options
@@ -25,7 +25,7 @@ type Settings struct {
 }
 
 // LoadSettings reads the configuration file the indexer CLI would read: path when
-// given, otherwise the file named by CONFLUENCE2MD_CONFIG, otherwise config.yaml in
+// given, otherwise the file named by ERIS_CONFIG, otherwise config.yaml in
 // the working directory. A path that is named but missing is an error.
 func LoadSettings(path string) (*Settings, error) {
 	cfg, err := config.Load(path)
@@ -106,7 +106,7 @@ func (s *Settings) QueryDefaults() (QueryRequest, error) {
 }
 
 // ResolveEmbedding merges the embedding settings the way the CLI does: the explicit
-// options (the "flag" layer, honouring present) beat CONFLUENCE2MD_EMBEDDING_*
+// options (the "flag" layer, honouring present) beat ERIS_EMBEDDING_*
 // variables, which beat the file's embedding section, which beats built-in defaults.
 // Assign the result to QueryRequest.Embedding.
 func (s *Settings) ResolveEmbedding(explicit EmbeddingOptions, present EmbeddingPresent) (EmbeddingOptions, error) {

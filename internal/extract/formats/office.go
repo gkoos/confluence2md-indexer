@@ -1,8 +1,8 @@
 package formats
 
 import (
-	"github.com/gkoos/confluence2md-indexer/internal/extract"
-	"github.com/gkoos/confluence2md-indexer/internal/extract/office"
+	"github.com/gkoos/eris/internal/extract"
+	"github.com/gkoos/eris/internal/extract/office"
 )
 
 func init() {

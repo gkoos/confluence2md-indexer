@@ -14,19 +14,19 @@ import (
 	"strings"
 	"time"
 
-	"github.com/gkoos/confluence2md-indexer/internal/config"
-	"github.com/gkoos/confluence2md-indexer/internal/db"
-	"github.com/gkoos/confluence2md-indexer/internal/embedding"
-	"github.com/gkoos/confluence2md-indexer/internal/indexer"
-	"github.com/gkoos/confluence2md-indexer/internal/query"
-	"github.com/gkoos/confluence2md-indexer/internal/service"
+	"github.com/gkoos/eris/internal/config"
+	"github.com/gkoos/eris/internal/db"
+	"github.com/gkoos/eris/internal/embedding"
+	"github.com/gkoos/eris/internal/indexer"
+	"github.com/gkoos/eris/internal/query"
+	"github.com/gkoos/eris/internal/service"
 )
 
 const (
 	exitCodeOK           = 0
 	exitCodeInvalidUsage = 2
 
-	defaultDBFileName = "confluence2md-index.db"
+	defaultDBFileName = "eris.db"
 	outputSchemaV1    = service.OutputSchemaVersion
 
 	// indexOutputSchemaVersion is 2 because the index payload reports a list of sources
@@ -65,7 +65,7 @@ func (a *App) Run(args []string) int {
 
 	switch args[0] {
 	case "version", "-v", "--version":
-		// A bare version keeps $(confluence2md-indexer --version) usable in scripts.
+		// A bare version keeps $(eris --version) usable in scripts.
 		_, _ = fmt.Fprintln(os.Stdout, a.version())
 		return exitCodeOK
 	case "help", "-h", "--help":
@@ -75,7 +75,7 @@ func (a *App) Run(args []string) int {
 
 	// Every real command reports which build is running, on stderr, so stdout stays a
 	// clean data channel for text and JSON output.
-	_, _ = fmt.Fprintf(os.Stderr, "confluence2md-indexer %s\n", a.version())
+	_, _ = fmt.Fprintf(os.Stderr, "eris %s\n", a.version())
 
 	switch args[0] {
 	case "index":
@@ -934,7 +934,7 @@ func staleExit(command string, snapshot *db.CorpusSnapshot, enabled bool, reinde
 // embedding settings have to match the stored identity.
 func reindexHint(sources []indexer.Source, dbPath, configPath string) string {
 	parts := make([]string, 0, 7)
-	parts = append(parts, "confluence2md-indexer", "index")
+	parts = append(parts, "eris", "index")
 
 	switch {
 	case len(sources) == 0:
@@ -1147,16 +1147,16 @@ func shellQuote(value string) string {
 }
 
 func (a *App) printUsage(out *os.File) {
-	_, _ = fmt.Fprintln(out, "confluence2md-indexer - index and query confluence2md output")
+	_, _ = fmt.Fprintln(out, "eris - local search index for Confluence exports, folders and documents")
 	_, _ = fmt.Fprintln(out)
 	_, _ = fmt.Fprintln(out, "Usage:")
-	_, _ = fmt.Fprintln(out, "  confluence2md-indexer index [folder] [--db path] [--config file] [--rebuild] [--json] [--skip-embeddings] [--source id=folder ...] [--progress]")
-	_, _ = fmt.Fprintln(out, "  confluence2md-indexer index --remove-source id --db path [--config file] [--json]")
-	_, _ = fmt.Fprintln(out, "  confluence2md-indexer query --q text [--db path] [--config file] [--mode hybrid|lexical|vector] [--fusion weighted|rrf] [--offset N] [--limit N] [--json] [--explain] [--lexical-only]")
-	_, _ = fmt.Fprintln(out, "  confluence2md-indexer stats [--db path] [--config file] [--json]")
-	_, _ = fmt.Fprintln(out, "  confluence2md-indexer document --id documentId [--section N] [--db path] [--config file] [--json]")
-	_, _ = fmt.Fprintln(out, "  confluence2md-indexer --version")
-	_, _ = fmt.Fprintln(out, "  confluence2md-indexer help")
+	_, _ = fmt.Fprintln(out, "  eris index [folder] [--db path] [--config file] [--rebuild] [--json] [--skip-embeddings] [--source id=folder ...] [--progress]")
+	_, _ = fmt.Fprintln(out, "  eris index --remove-source id --db path [--config file] [--json]")
+	_, _ = fmt.Fprintln(out, "  eris query --q text [--db path] [--config file] [--mode hybrid|lexical|vector] [--fusion weighted|rrf] [--offset N] [--limit N] [--json] [--explain] [--lexical-only]")
+	_, _ = fmt.Fprintln(out, "  eris stats [--db path] [--config file] [--json]")
+	_, _ = fmt.Fprintln(out, "  eris document --id documentId [--section N] [--db path] [--config file] [--json]")
+	_, _ = fmt.Fprintln(out, "  eris --version")
+	_, _ = fmt.Fprintln(out, "  eris help")
 	_, _ = fmt.Fprintln(out)
 	_, _ = fmt.Fprintln(out, "Metadata filters, accepted by query (metadata comes from the crawler output):")
 	_, _ = fmt.Fprintln(out, "  --space <key>                space_key, repeatable")
@@ -1200,7 +1200,7 @@ func (a *App) printUsage(out *os.File) {
 	_, _ = fmt.Fprintln(out, "  --config <file>              YAML file with db and embedding sections;")
 	_, _ = fmt.Fprintln(out, "                               defaults to config.yaml when it exists")
 	_, _ = fmt.Fprintln(out)
-	_, _ = fmt.Fprintln(out, "A setting resolves from the flag you pass, then the CONFLUENCE2MD_EMBEDDING_*")
+	_, _ = fmt.Fprintln(out, "A setting resolves from the flag you pass, then the ERIS_EMBEDDING_*")
 	_, _ = fmt.Fprintln(out, "environment variable, then the configuration file, then the built-in default.")
 }
 

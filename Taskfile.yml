@@ -4,7 +4,7 @@ tasks:
   build:
     desc: Build the binary
     cmds:
-      - go build -o bin/confluence2md-indexer{{exeExt}} ./cmd/confluence2md-indexer
+      - go build -o bin/eris{{exeExt}} ./cmd/eris
 
   test:
     desc: Run tests

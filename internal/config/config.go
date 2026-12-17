@@ -16,7 +16,7 @@ const DefaultFileName = "config.yaml"
 // EnvFileName names the environment variable that points at a configuration
 // file, so a deployment can keep the file out of the working directory. It takes
 // precedence over DefaultFileName.
-const EnvFileName = "CONFLUENCE2MD_CONFIG"
+const EnvFileName = "ERIS_CONFIG"
 
 // Config is the result of Load.
 type Config struct {
@@ -89,7 +89,7 @@ type DB struct {
 }
 
 // Embedding holds vector embedding settings. Its keys mirror the --embedding-*
-// flags and the CONFLUENCE2MD_EMBEDDING_* environment variables.
+// flags and the ERIS_EMBEDDING_* environment variables.
 type Embedding struct {
 	Provider       *string  `mapstructure:"provider"`
 	Model          *string  `mapstructure:"model"`

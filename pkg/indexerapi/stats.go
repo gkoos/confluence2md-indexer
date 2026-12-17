@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/gkoos/confluence2md-indexer/internal/db"
+	"github.com/gkoos/eris/internal/db"
 )
 
 // IndexStats is the index summary the stats command reports. It is aliased here so a

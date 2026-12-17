@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/gkoos/confluence2md-indexer/internal/indexer"
+	"github.com/gkoos/eris/internal/indexer"
 )
 
 func TestIndexReportsProgress(t *testing.T) {

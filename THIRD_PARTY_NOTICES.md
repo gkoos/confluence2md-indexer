@@ -1,6 +1,6 @@
 # Third-Party Notices
 
-The document readers of confluence2md-indexer use the components below. Each is distributed under its own licence, reproduced here. The licences of the other Go modules the binary is built from are in their own source repositories.
+The document readers of eris use the components below. Each is distributed under its own licence, reproduced here. The licences of the other Go modules the binary is built from are in their own source repositories.
 
 ## PDFium (embedded WebAssembly build)
 

@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gkoos/confluence2md-indexer/internal/extract"
+	"github.com/gkoos/eris/internal/extract"
 )
 
 // stubFormat reads files of the made-up ".stub" type: one "breadcrumb|text" section per

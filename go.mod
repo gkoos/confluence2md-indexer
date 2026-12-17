@@ -1,4 +1,4 @@
-module github.com/gkoos/confluence2md-indexer
+module github.com/gkoos/eris
 
 go 1.26.12
 

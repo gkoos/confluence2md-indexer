@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gkoos/confluence2md-indexer/internal/extract"
-	"github.com/gkoos/confluence2md-indexer/internal/extract/office/officetest"
+	"github.com/gkoos/eris/internal/extract"
+	"github.com/gkoos/eris/internal/extract/office/officetest"
 )
 
 func readPPTX(t *testing.T, data []byte) (extract.Result, error) {

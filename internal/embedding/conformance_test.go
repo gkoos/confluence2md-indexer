@@ -7,8 +7,8 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/gkoos/confluence2md-indexer/internal/embedding"
-	"github.com/gkoos/confluence2md-indexer/internal/embedding/embeddingtest"
+	"github.com/gkoos/eris/internal/embedding"
+	"github.com/gkoos/eris/internal/embedding/embeddingtest"
 )
 
 // The conformance suite is the contract every provider must satisfy. New

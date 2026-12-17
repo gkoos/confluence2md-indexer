@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gkoos/confluence2md-indexer/internal/query"
+	"github.com/gkoos/eris/internal/query"
 )
 
 func writeSettings(t *testing.T, body string) string {
@@ -22,7 +22,7 @@ func writeSettings(t *testing.T, body string) string {
 
 func TestLoadSettingsWithoutFileKeepsBuiltInDefaults(t *testing.T) {
 	t.Chdir(t.TempDir())
-	t.Setenv("CONFLUENCE2MD_CONFIG", "")
+	t.Setenv("ERIS_CONFIG", "")
 
 	settings, err := LoadSettings("")
 	if err != nil {
@@ -107,7 +107,7 @@ embedding:
 		t.Fatalf("LoadSettings: %v", err)
 	}
 
-	t.Setenv("CONFLUENCE2MD_EMBEDDING_DIM", "256")
+	t.Setenv("ERIS_EMBEDDING_DIM", "256")
 
 	fromFile, err := settings.ResolveEmbedding(EmbeddingOptions{}, EmbeddingPresent{})
 	if err != nil {

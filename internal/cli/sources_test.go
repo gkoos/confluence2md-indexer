@@ -4,8 +4,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gkoos/confluence2md-indexer/internal/config"
-	"github.com/gkoos/confluence2md-indexer/internal/indexer"
+	"github.com/gkoos/eris/internal/config"
+	"github.com/gkoos/eris/internal/indexer"
 )
 
 func TestResolveIndexSourcesPrecedence(t *testing.T) {
@@ -74,15 +74,15 @@ func TestResolveIndexDBPathNeedsAnExplicitDBForSeveralSources(t *testing.T) {
 }
 
 func TestReindexHintNamesTheSources(t *testing.T) {
-	if got := reindexHint(nil, "idx.db", ""); got != "confluence2md-indexer index <folder> --db idx.db" {
+	if got := reindexHint(nil, "idx.db", ""); got != "eris index <folder> --db idx.db" {
 		t.Fatalf("no sources: %q", got)
 	}
-	if got := reindexHint(indexer.SingleSource("docs"), "idx.db", ""); got != "confluence2md-indexer index docs --db idx.db" {
+	if got := reindexHint(indexer.SingleSource("docs"), "idx.db", ""); got != "eris index docs --db idx.db" {
 		t.Fatalf("single default source: %q", got)
 	}
 
 	got := reindexHint([]indexer.Source{{ID: "a", Folder: "one"}, {ID: "b", Folder: "two"}}, "idx.db", "")
-	want := "confluence2md-indexer index --source a=one --source b=two --db idx.db"
+	want := "eris index --source a=one --source b=two --db idx.db"
 	if got != want {
 		t.Fatalf("several sources: %q, want %q", got, want)
 	}
@@ -92,13 +92,13 @@ func TestStatsHintKeepsTheConfiguredSources(t *testing.T) {
 	configured := []config.Source{{ID: "eng", Path: "exports/eng"}, {ID: "support", Path: "exports/support"}}
 
 	got := reindexHint(sourcesFromConfig(configured), "idx.db", "multi.yaml")
-	want := "confluence2md-indexer index --source eng=exports/eng --source support=exports/support --db idx.db --config multi.yaml"
+	want := "eris index --source eng=exports/eng --source support=exports/support --db idx.db --config multi.yaml"
 	if got != want {
 		t.Fatalf("hint = %q, want %q", got, want)
 	}
 
 	// Nothing configured leaves the placeholder, as before.
-	if got := reindexHint(sourcesFromConfig(nil), "idx.db", ""); got != "confluence2md-indexer index <folder> --db idx.db" {
+	if got := reindexHint(sourcesFromConfig(nil), "idx.db", ""); got != "eris index <folder> --db idx.db" {
 		t.Fatalf("unconfigured hint = %q", got)
 	}
 }

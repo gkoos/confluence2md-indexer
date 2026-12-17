@@ -7,7 +7,7 @@ import (
 	"hash/fnv"
 	"math"
 
-	"github.com/gkoos/confluence2md-indexer/internal/embedding"
+	"github.com/gkoos/eris/internal/embedding"
 )
 
 // Provider is a deterministic stand-in for a semantic embedding provider.

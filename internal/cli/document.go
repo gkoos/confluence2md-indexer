@@ -8,8 +8,8 @@ import (
 	"os"
 	"strings"
 
-	"github.com/gkoos/confluence2md-indexer/internal/config"
-	"github.com/gkoos/confluence2md-indexer/internal/service"
+	"github.com/gkoos/eris/internal/config"
+	"github.com/gkoos/eris/internal/service"
 )
 
 // documentOutputSchemaVersion versions the document payload on its own, as every command's

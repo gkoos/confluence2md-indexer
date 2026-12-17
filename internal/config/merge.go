@@ -1,6 +1,6 @@
 package config
 
-import "github.com/gkoos/confluence2md-indexer/internal/embedding"
+import "github.com/gkoos/eris/internal/embedding"
 
 // MergeEmbedding resolves the embedding options for one command run from the
 // three configuration layers, highest precedence first: flags the user passed,

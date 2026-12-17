@@ -107,7 +107,7 @@ copy in the full-text index is updated in the same transaction, so the new name 
 searchable immediately. Index output counts those pages separately:
 
 ```sh
-confluence2md-indexer index ./output --json   # documents.metadata, and "metadata refreshed: N" in text output
+eris index ./output --json   # documents.metadata, and "metadata refreshed: N" in text output
 ```
 
 ## How retrieval uses it
@@ -219,7 +219,7 @@ The retrieval window is `--candidate-k` per channel (default 50), so that is how
 matches a bucket can count. Raise it to widen the counted pool:
 
 ```sh
-confluence2md-indexer query --db ./confluence2md-index.db --q "rotate secrets" \
+eris query --db ./eris.db --q "rotate secrets" \
   --facets space,author --candidate-k 500
 ```
 
@@ -234,7 +234,7 @@ Text relevance and fusion decide the ranking on their own. An optional set of me
 priors can nudge that ordering:
 
 ```sh
-confluence2md-indexer query --db ./confluence2md-index.db --q "rotate secrets" \
+eris query --db ./eris.db --q "rotate secrets" \
   --priors recency,authority --prior-strength 0.15 --recency-half-life 180d --explain
 ```
 
@@ -273,7 +273,7 @@ The schema is versioned through `PRAGMA user_version`, and this build writes ver
 A database stamped with any other version is refused rather than upgraded in place:
 
 ```text
-query: database schema 2 is not the schema this build writes (3); rebuild the index with: confluence2md-indexer index <folder> --rebuild
+query: database schema 2 is not the schema this build writes (3); rebuild the index with: eris index <folder> --rebuild
 ```
 
 That is deliberate: a rebuild from the crawler output is deterministic, and it is the

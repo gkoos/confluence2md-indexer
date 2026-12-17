@@ -5,7 +5,7 @@ import (
 	"math"
 	"strings"
 
-	"github.com/gkoos/confluence2md-indexer/internal/db"
+	"github.com/gkoos/eris/internal/db"
 )
 
 // Bounds on a source weight. A weight is a multiplier on scores that are small numbers,

@@ -38,7 +38,7 @@ func (NoneProvider) Embed(context.Context, Kind, []string) ([][]float32, error) 
 }
 
 // Resolve selects and builds a provider. Unset option fields are filled from
-// CONFLUENCE2MD_EMBEDDING_* variables and then from built-in defaults, so
+// ERIS_EMBEDDING_* variables and then from built-in defaults, so
 // Resolve(Options{}) always returns a usable provider.
 func Resolve(opts Options) (Resolution, error) {
 	providerFromFlag := strings.TrimSpace(opts.Provider) != ""

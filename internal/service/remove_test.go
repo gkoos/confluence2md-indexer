@@ -9,9 +9,9 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/gkoos/confluence2md-indexer/internal/db"
-	"github.com/gkoos/confluence2md-indexer/internal/indexer"
-	"github.com/gkoos/confluence2md-indexer/internal/query"
+	"github.com/gkoos/eris/internal/db"
+	"github.com/gkoos/eris/internal/indexer"
+	"github.com/gkoos/eris/internal/query"
 )
 
 func TestRemoveSourceDropsOnlyThatSource(t *testing.T) {

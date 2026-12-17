@@ -8,7 +8,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/gkoos/confluence2md-indexer/internal/extract/pdf/pdftest"
+	"github.com/gkoos/eris/internal/extract/pdf/pdftest"
 )
 
 // TestTheCommandIndexesAndFindsPDFs goes through the same wiring the released binary has: the
